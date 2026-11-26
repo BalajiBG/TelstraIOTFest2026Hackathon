@@ -1,0 +1,14 @@
+﻿{
+  "scenario_id": "individual_asset_failure", "number": 5, "name": "Individual Asset Connectivity Failure",
+  "summary": "One pump's telematics unit stops reporting while everything else at the site is healthy.",
+  "business_question": "Is only one device affected?",
+  "primary_asset_id": "PUMP-BAL-001", "site_id": "SITE-BALLARAT-01",
+  "expected_classification": "INDIVIDUAL_ASSET_CONNECTIVITY_FAILURE",
+  "unreachable_asset_ids": ["PUMP-BAL-001"],
+  "connectivity": {"lost": true, "confirmations": 1, "flap_count": 0, "observed_age_minutes": 2},
+  "network": {"status": "AVAILABLE", "outage_applicable": false, "observed_age_minutes": 3, "summary": ""},
+  "location": {"verified": true, "observed_age_minutes": 3, "summary": "Verified within the assigned operating area."},
+  "prior_similar_events": 2,
+  "recheck_outcomes": ["STILL_EXCEPTION"],
+  "diagnostic_summary": "Device not responding to read-only ping. Other site devices healthy."
+}

@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Compile Python on save",
+      "trigger": "PostFileSave",
+      "description": "Syntax-compile project Python files when a .py file is saved. No tests, no edits.",
+      "matcher": "\\.py$",
+      "action": {
+        "type": "command",
+        "command": "python -m compileall -q app.py pages siteguard"
+      }
+    }
+  ]
+}

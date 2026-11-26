@@ -1,0 +1,14 @@
+﻿{
+  "scenario_id": "local_site_failure", "number": 4, "name": "Local Site Failure",
+  "summary": "Four of five Bendigo assets go unreachable together while the wider network is available.",
+  "business_question": "Is the problem the site rather than the devices?",
+  "primary_asset_id": "GEN-BEN-001", "site_id": "SITE-BENDIGO-01",
+  "expected_classification": "LOCAL_SITE_FAILURE",
+  "unreachable_asset_ids": ["GEN-BEN-001", "EXC-BEN-001", "PUMP-BEN-001", "CAM-BEN-001"],
+  "connectivity": {"lost": true, "confirmations": 2, "flap_count": 0, "observed_age_minutes": 2},
+  "network": {"status": "AVAILABLE", "outage_applicable": false, "observed_age_minutes": 3, "summary": ""},
+  "location": {"verified": true, "observed_age_minutes": 3, "summary": "Verified within the assigned operating area."},
+  "prior_similar_events": 1,
+  "recheck_outcomes": ["STILL_EXCEPTION", "RECOVERED"],
+  "diagnostic_summary": "Multiple devices stopped reporting in the same two-minute window. Site power is the likely common factor."
+}

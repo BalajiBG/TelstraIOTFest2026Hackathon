@@ -1,0 +1,14 @@
+﻿{
+  "scenario_id": "connectivity_degradation", "number": 6, "name": "Intermittent Network Degradation",
+  "summary": "A camera gateway repeatedly drops and recovers while the network reports degradation.",
+  "business_question": "Is this a repeating network problem rather than a movement?",
+  "primary_asset_id": "CAM-GEE-001", "site_id": "SITE-GEELONG-01",
+  "expected_classification": "CONNECTIVITY_DEGRADATION",
+  "unreachable_asset_ids": ["CAM-GEE-001"],
+  "connectivity": {"lost": true, "confirmations": 2, "flap_count": 5, "observed_age_minutes": 2},
+  "network": {"status": "DEGRADED", "outage_applicable": false, "observed_age_minutes": 3, "summary": "Synthetic degraded condition in the Geelong area."},
+  "location": {"verified": true, "observed_age_minutes": 3, "summary": "Verified within the assigned operating area."},
+  "prior_similar_events": 2,
+  "recheck_outcomes": ["STILL_EXCEPTION", "RECOVERED"],
+  "diagnostic_summary": "Signal quality fluctuating. Five drops in the last hour, each recovered automatically."
+}

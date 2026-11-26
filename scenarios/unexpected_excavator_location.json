@@ -1,0 +1,16 @@
+﻿{
+  "scenario_id": "unexpected_excavator_location", "number": 1, "name": "Unexpected Excavator Location",
+  "summary": "A high-criticality excavator becomes unreachable while the network is available and no approved movement exists.",
+  "business_question": "Why is the excavator no longer reachable?",
+  "primary_asset_id": "EXC-GEE-001", "site_id": "SITE-GEELONG-01",
+  "expected_classification": "UNEXPECTED_ASSET_LOCATION",
+  "unreachable_asset_ids": ["EXC-GEE-001"],
+  "connectivity": {"lost": true, "confirmations": 2, "flap_count": 1, "observed_age_minutes": 2},
+  "network": {"status": "AVAILABLE", "outage_applicable": false, "observed_age_minutes": 3, "summary": ""},
+  "location": {"verified": false, "observed_age_minutes": 3, "summary": "Not verified within the assigned operating area."},
+  "telematics": {"latitude": -38.1080, "longitude": 144.3750, "observed_age_minutes": 4, "forced": false,
+                 "path": [[-38.1330, 144.3500], [-38.1220, 144.3620], [-38.1080, 144.3750]]},
+  "prior_similar_events": 0,
+  "recheck_outcomes": ["STILL_EXCEPTION"],
+  "comparison_note": "No transport or maintenance record explains the failed Location Verification."
+}

@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Check requirements against imports",
+      "trigger": "PostFileSave",
+      "description": "Cross-check requirements.txt with imports and report only.",
+      "matcher": "requirements\\.txt$",
+      "action": {
+        "type": "agent",
+        "prompt": "requirements.txt changed. Check that every dependency in it is actually imported (python-dotenv is allowed because pydantic-settings reads .env) and that every third-party package imported in app.py, pages/ and siteguard/ is listed. Report any mismatch clearly. Do not edit files automatically and do not create tests."
+      }
+    }
+  ]
+}

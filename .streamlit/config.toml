@@ -1,0 +1,16 @@
+﻿[theme]
+primaryColor = "#0B5CAD"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EEF4F8"
+textColor = "#2B2F36"
+font = "sans-serif"
+baseFontSize = 18
+
+
+[server]
+headless = true
+enableXsrfProtection = true
+
+[browser]
+gatherUsageStats = false
+

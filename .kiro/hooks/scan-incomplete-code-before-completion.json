@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Scan for incomplete code",
+      "trigger": "Stop",
+      "description": "Read-only completion check for unfinished-work markers.",
+      "action": {
+        "type": "agent",
+        "prompt": "Before completing, search app.py, pages/ and siteguard/ (excluding virtual environments) for TODO, FIXME and NotImplementedError, and for required methods whose body is only pass. Present any finding clearly. Do not alter files automatically and do not create tests."
+      }
+    }
+  ]
+}
