@@ -2,7 +2,6 @@
 
 Product: **Telstra Resilio** (Connected Asset Operational Resilience).
 Tagline: "Know when an asset is unreachable. Understand why. Take the safest next action."
-Disclaimer (always visible): "Independent hackathon prototype. Not an existing Telstra product or commercial service."
 
 1. The app is a business-use-case demonstration, not a set of API response screens.
 2. Every scenario visibly shows Signal -> Insight -> Decision -> Action -> Outcome.
@@ -16,3 +15,6 @@ Disclaimer (always visible): "Independent hackathon prototype. Not an existing T
 10. Every estimated outcome is labelled as estimated.
 11. Do not imply Telstra offers this product. No Telstra logo or brand asset. Theme: original blue, white, charcoal, teal.
 12. No internal Telstra information, real customer data, real endpoints, real credentials, private addresses or production device IDs.
+13. Demo data follows each sandbox API's real request and response shape, but it is never presented as a live API response.
+14. The Resilio Assistant gives grounded answers only, lists its sources, says when it has no grounded answer, never confirms theft, and never approves, dispatches or escalates.
+15. The shift triage agent may correlate, investigate and self-check autonomously. It hands every consequential decision to a named human.

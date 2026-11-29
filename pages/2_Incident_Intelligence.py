@@ -7,15 +7,18 @@ from siteguard.ui.components import (
     actions_frame, audit_frame, bootstrap, context_frame, note, render_approval_controls, render_decision_details,
     render_header, show_frame, tools_frame,
 )
+from siteguard.llm import narrator
+from siteguard.llm.facts import incident_facts
+from siteguard.ui.components import render_narration
 from siteguard.ui.formatters import badge, fmt_datetime, label, severity_kind
 
 repo = bootstrap("Incident Intelligence", "🔎")
-render_header(compact=True)
+render_header(compact=True, page="incidents")
 st.header("Incident Intelligence")
 
 incidents = list(repo.incidents.values())
 if not incidents:
-    st.info("No incidents yet. Run the Judge Demo on the Command Center or start any scenario in the Scenario Lab.")
+    st.info("No incidents yet. Run a scenario in the Scenario Lab, start Shift Triage, or ask the Resilio Assistant to run one.")
     st.stop()
 
 f1, f2, f3, f4, f5 = st.columns(5)
@@ -52,7 +55,12 @@ c3.metric("Created", fmt_datetime(inc.created_at))
 c4.metric("Agent state", label(inc.agent_state))
 st.markdown(f"**Probable condition:** {inc.probable_condition}  \n**Current recommendation:** {inc.current_recommendation}")
 st.markdown(f"**Affected assets:** {', '.join(inc.affected_asset_ids)}")
+primary = repo.assets[inc.primary_asset_id]
+st.caption(f"Device identifier {primary.phone_number}: {primary.device_identifier_label}. "
+           "Provider evidence comes from contract-shaped fixtures unless labelled otherwise.")
 st.markdown(f"**Explanation.** {inc.explanation}")
+render_narration(repo, f"brief_{inc.incident_id}_{inc.updated_at.isoformat()}", "AI incident briefing",
+                 "Generate AI incident briefing", lambda: incident_facts(repo, inc.incident_id), narrator.incident_briefing)
 
 if run is not None:
     b = run.evidence

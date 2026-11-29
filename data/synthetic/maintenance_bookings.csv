@@ -1,0 +1,3 @@
+booking_id,asset_id,site_id,window_start,window_end,status,description,scenario_id
+MB-SYN-0001,EXC-GEE-001,SITE-GEELONG-01,2026-11-24T02:14:00Z,2026-11-24T06:14:00Z,SCHEDULED,Routine service (scheduled next week),
+MB-SYN-0002,PUMP-BAL-001,SITE-BALLARAT-01,2026-11-14T02:14:00Z,2026-11-14T04:14:00Z,COMPLETED,Seal inspection (completed),

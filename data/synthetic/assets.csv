@@ -1,0 +1,24 @@
+asset_id,name,asset_type,mobility,criticality,site_id,phone_number,device_identifier_label,synthetic
+EXC-GEE-001,Excavator 001,Connected Excavator,Mobile,High,SITE-GEELONG-01,+1234567001,Synthetic device identifier,True
+GEN-GEE-001,Generator 001,Mobile Generator,Mobile,Medium,SITE-GEELONG-01,+1234567002,Synthetic device identifier,True
+PUMP-GEE-001,Water Pump 001,Connected Pump,Fixed,Medium,SITE-GEELONG-01,+1234567003,Synthetic device identifier,True
+CAM-GEE-001,Site Camera Gateway,IoT Gateway,Fixed,Medium,SITE-GEELONG-01,+1234567004,Synthetic device identifier,True
+SENSOR-GEE-001,Environmental Sensor 001,Environmental Sensor,Fixed,Low,SITE-GEELONG-01,+1234567005,Synthetic device identifier,True
+EXC-BAL-001,Excavator 001,Connected Excavator,Mobile,High,SITE-BALLARAT-01,+1234567006,Synthetic device identifier,True
+GEN-BAL-001,Generator 001,Mobile Generator,Mobile,Medium,SITE-BALLARAT-01,+1234567007,Synthetic device identifier,True
+PUMP-BAL-001,Water Pump 001,Connected Pump,Fixed,Medium,SITE-BALLARAT-01,+1234567008,Synthetic device identifier,True
+CAM-BAL-001,Site Camera Gateway,IoT Gateway,Fixed,Medium,SITE-BALLARAT-01,+1234567009,Synthetic device identifier,True
+SENSOR-BAL-001,Environmental Sensor 001,Environmental Sensor,Fixed,Low,SITE-BALLARAT-01,+1234567010,Synthetic device identifier,True
+EXC-BEN-001,Excavator 001,Connected Excavator,Mobile,High,SITE-BENDIGO-01,+1234567011,Synthetic device identifier,True
+GEN-BEN-001,Generator 001,Mobile Generator,Mobile,Medium,SITE-BENDIGO-01,+1234567012,Synthetic device identifier,True
+PUMP-BEN-001,Water Pump 001,Connected Pump,Fixed,Medium,SITE-BENDIGO-01,+1234567013,Synthetic device identifier,True
+CAM-BEN-001,Site Camera Gateway,IoT Gateway,Fixed,Medium,SITE-BENDIGO-01,+1234567014,Synthetic device identifier,True
+SENSOR-BEN-001,Environmental Sensor 001,Environmental Sensor,Fixed,Low,SITE-BENDIGO-01,+1234567015,Synthetic device identifier,True
+EXC-PAR-001,Excavator 001,Connected Excavator,Mobile,High,SITE-PARRAMATTA-01,+1234567016,Synthetic device identifier,True
+SENSOR-PAR-001,Environmental Sensor 001,Environmental Sensor,Fixed,Low,SITE-PARRAMATTA-01,+1234567017,Synthetic device identifier,True
+EXC-TSV-001,Excavator 001,Connected Excavator,Mobile,High,SITE-TOWNSVILLE-01,+1234567018,Synthetic device identifier,True
+SENSOR-TSV-001,Environmental Sensor 001,Environmental Sensor,Fixed,Low,SITE-TOWNSVILLE-01,+1234567019,Synthetic device identifier,True
+EXC-PHE-001,Excavator 001,Connected Excavator,Mobile,High,SITE-PORTHEDLAND-01,+1234567020,Synthetic device identifier,True
+SENSOR-PHE-001,Environmental Sensor 001,Environmental Sensor,Fixed,Low,SITE-PORTHEDLAND-01,+1234567021,Synthetic device identifier,True
+EXC-PAD-001,Excavator 001,Connected Excavator,Mobile,High,SITE-PORTADELAIDE-01,+1234567022,Synthetic device identifier,True
+SENSOR-PAD-001,Environmental Sensor 001,Environmental Sensor,Fixed,Low,SITE-PORTADELAIDE-01,+1234567023,Synthetic device identifier,True

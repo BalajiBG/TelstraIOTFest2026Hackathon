@@ -1,17 +1,35 @@
-﻿{
-  "scenario_id": "insufficient_evidence", "number": 7, "name": "Incomplete or Conflicting Evidence",
-  "summary": "Network Availability fails, Location Verification is stale, transport records are unavailable and telematics contradicts verification.",
+{
+  "scenario_id": "insufficient_evidence",
+  "number": 7,
+  "name": "Incomplete or Conflicting Evidence",
+  "summary": "Network Availability returns a Generic400-style error, Location Verification is stale, transport records are unavailable and telematics contradicts verification.",
   "business_question": "What should happen when the evidence cannot be trusted?",
-  "primary_asset_id": "EXC-BEN-001", "site_id": "SITE-BENDIGO-01",
+  "primary_asset_id": "EXC-BEN-001",
+  "site_id": "SITE-BENDIGO-01",
   "expected_classification": "INSUFFICIENT_EVIDENCE",
-  "unreachable_asset_ids": ["EXC-BEN-001"],
-  "connectivity": {"lost": true, "confirmations": 1, "flap_count": 0, "observed_age_minutes": 2},
-  "network": {"status": "UNKNOWN", "outage_applicable": false, "observed_age_minutes": 3, "provider_error": "SIMULATED_TIMEOUT"},
-  "location": {"verified": false, "observed_age_minutes": 42, "summary": "Stale verification result."},
-  "telematics": {"latitude": -36.7710, "longitude": 144.2710, "observed_age_minutes": 5, "forced": true,
-                 "path": [[-36.7700, 144.2700], [-36.7710, 144.2710]]},
-  "records_unavailable": ["transport"],
+  "unreachable_asset_ids": [
+    "EXC-BEN-001"
+  ],
+  "connectivity": {
+    "fixture": "CONNECTIVITY_DISCONNECTED",
+    "recent_disconnect_alerts": 0
+  },
+  "network": {
+    "fixture": "GENERIC_400"
+  },
+  "location": {
+    "fixture": "VERIFICATION_FALSE_STALE"
+  },
+  "telematics": {
+    "fixture": "LOCATION_CIRCLE",
+    "forced": true
+  },
+  "records_unavailable": [
+    "transport"
+  ],
   "prior_similar_events": 0,
-  "recheck_outcomes": ["STILL_EXCEPTION"],
+  "recheck_outcomes": [
+    "STILL_EXCEPTION"
+  ],
   "diagnostic_summary": "Diagnostics inconclusive."
 }

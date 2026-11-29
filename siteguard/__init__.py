@@ -1,9 +1,8 @@
-"""Telstra Resilio core package. Independent hackathon prototype using synthetic data."""
+"""Telstra Resilio core package. Uses synthetic data only."""
 
 PRODUCT_NAME = "Telstra Resilio"
 PRODUCT_DESCRIPTOR = "Connected Asset Operational Resilience"
 TAGLINE = "Know when an asset is unreachable. Understand why. Take the safest next action."
-DISCLAIMER = "Independent hackathon prototype. Not an existing Telstra product or commercial service."
 SYNTHETIC_NOTICE = "All sites, assets, signals and records are fictional synthetic data."
 SIMULATED_NOTICE = "Simulated action. No external system was changed."
 ESTIMATE_NOTICE = (

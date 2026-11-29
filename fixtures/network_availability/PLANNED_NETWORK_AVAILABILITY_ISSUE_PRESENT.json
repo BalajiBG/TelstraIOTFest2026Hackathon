@@ -1,0 +1,35 @@
+{
+  "_meta": {
+    "source": "synthetic_contract_mock",
+    "api": "network_availability",
+    "name": "PLANNED_NETWORK_AVAILABILITY_ISSUE_PRESENT",
+    "seed": 2026,
+    "http_status": 200,
+    "note": "Sandbox scenario PLANNED_NETWORK_AVAILABILITY_ISSUE_PRESENT.",
+    "unconfirmed_fields": [
+      "cause",
+      "startTime",
+      "endTime",
+      "affectedAreas"
+    ]
+  },
+  "correlation-id": "e5121482-3929-4d22-a255-accb1a466884",
+  "status": 200,
+  "timestamp": 1794967860000,
+  "past": [],
+  "current": [],
+  "near_future": [
+    {
+      "cause": "Planned maintenance",
+      "startTime": "2026-11-20T02:14:00Z",
+      "endTime": "2026-11-20T05:14:00Z"
+    }
+  ],
+  "far_future": [
+    {
+      "cause": "Planned network upgrade",
+      "startTime": "2026-12-09T02:14:00Z",
+      "endTime": "2026-12-09T06:14:00Z"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "_meta": {
+    "source": "synthetic_contract_mock",
+    "api": "location_retrieval",
+    "name": "LOCATION_CIRCLE",
+    "seed": 2026,
+    "http_status": 200,
+    "note": "Spec example name LOCATION_CIRCLE. Used only as synthetic customer telematics.",
+    "unconfirmed_fields": [
+      "area.center",
+      "area.radius",
+      "area.boundary"
+    ]
+  },
+  "lastLocationTime": "2026-11-18T02:10:00Z",
+  "area": {
+    "areaType": "CIRCLE",
+    "center": {
+      "latitude": -36.771,
+      "longitude": 144.271
+    },
+    "radius": 120
+  }
+}

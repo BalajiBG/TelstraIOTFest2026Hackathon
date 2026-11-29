@@ -48,7 +48,7 @@ States: READY, EVENT_RECEIVED, GATHERING_SIGNALS, CHECKING_OPERATIONAL_CONTEXT, 
 JSON files in `scenarios/` define evidence and recheck outcomes. A `ScenarioRun` per scenario is stored in the Repository: plan, step index, simulated time, status (NOT_STARTED, RUNNING, PAUSED, AWAITING_APPROVAL, WAITING_RECHECK, COMPLETE), auto flag, evidence, provider calls, tool calls, signal log. Playback: each rerun executes one step, sleeps about 1.1 s, then `st.rerun()`. Pause clears the auto flag.
 
 ## 9. Streamlit pages
-`app.py` Command Center (Judge Demo, KPIs, charts, recent incidents). `pages/1_Scenario_Lab.py`, `2_Incident_Intelligence.py`, `3_Asset_Intelligence_and_Agent_Activity.py`, `4_Business_Impact_Architecture_and_Settings.py`. Each calls `bootstrap()` first.
+`app.py` is the router (`st.navigation` with sections Overview, Operations and Insights). `pages/0_Dashboard.py` shows KPIs, insights (`siteguard/insights.py`) and charts. The other pages are `pages/6_Resilio_Assistant.py`, `1_Scenario_Lab.py`, `2_Incident_Intelligence.py`, `3_Asset_Intelligence_and_Agent_Activity.py`, `5_Autonomous_Shift_Triage.py` and `4_Business_Impact_Architecture_and_Settings.py`. Each calls `bootstrap()` first.
 
 ## 10. Session-state design
 Key `resilio_repo` holds the Repository (baseline data, runs, incidents, actions, audit, assumptions, mode, telematics toggle). Widget keys are prefixed by page. Selected scenario and incident IDs use `selected_scenario_id` and `selected_incident_id`.
@@ -64,3 +64,55 @@ Secrets only through env or secrets (never logged, shown as configured yes/no). 
 
 ## 14. Verification strategy
 Non-test checks only: compileall, import check, requirements cross-check, headless startup, ad hoc driver scripts outside the repo (and Streamlit AppTest from a temp script), CSV checks, marker search, deployment file checks.
+
+## 15. Contract-faithful provider design (R15)
+- **Contracts** (`siteguard/providers/contracts/`):
+  - `common.py` holds `ContractModel`, `Point`, `Area`, `Device`, `ApiRequest`, `ApiExchange`, `ProviderResult[T]`, `ProviderSource` and its badges, the seeded correlators, time parsing and the confirmed-contract list.
+  - There is one module per API, each with a `build_request(...)` function and response models using Pydantic aliases.
+  - `verificationResult` stays a string enum at this layer.
+  - `unconfirmed_fields.py` is the only home for assumed names.
+- **Fixtures** (`fixtures/<api>/<NAME>.json`): the raw body plus `_meta` (`source`, `http_status`, optional `captured_at`). `providers/fixtures.py` loads `recorded/` first. Error fixtures (`http_status` >= 400) raise `ProviderError` exactly like a real failure.
+- **Demo provider**: builds the same request as Sandbox, answers it from the scenario's fixture, echoes the requested device identifier and validates against the contract model. A mismatch raises `CONTRACT_MISMATCH`.
+- **Sandbox provider**: joins the configured base URL with the confirmed path and sends `x-correlator` plus the auth header from `unconfirmed_fields`. It maps every failure to `ProviderError` with the exchange attached and never falls back to synthetic data.
+- **Normalizer**:
+  - Loss of Connectivity: DISCONNECTED for at least 2 minutes counts as a confirmed loss. Recent disconnect alerts (synthetic alert history) become the flap count.
+  - Network Availability: `current` records give OUTAGE, or DEGRADED when the cause matches a degradation keyword. No current records gives AVAILABLE. Age is taken from `timestamp`.
+  - Location Verification: TRUE and FALSE map to verified and not verified. Any other value is not decisive. Age is taken from `lastLocationTime`.
+  - Telematics: the circle centre, or the polygon centroid.
+- **Scenario mapping**:
+
+  | Scenario | Connectivity | Network | Location | Telematics |
+  |---|---|---|---|---|
+  | 1 | DISCONNECTED | NO_RECORDS | VERIFICATION_FALSE | none |
+  | 2 | DISCONNECTED | NO_RECORDS | VERIFICATION_FALSE | LOCATION_POLYGON (optional) |
+  | 3 | DISCONNECTED | CURRENT | VERIFICATION_TRUE | none |
+  | 4 and 5 | DISCONNECTED | NO_RECORDS | VERIFICATION_TRUE | none |
+  | 6 | DISCONNECTED, 5 alerts | PAST_AND_CURRENT_DEGRADED_SERVICE | VERIFICATION_TRUE | none |
+  | 7 | DISCONNECTED | GENERIC_400 | VERIFICATION_FALSE_STALE | LOCATION_CIRCLE (forced, contradicting) |
+
+  Scenario 2 also has an active transport job. Scenario 7 also has transport records unavailable.
+- **Primary confidence** is unchanged: 25 + 20 + 20 + 15 + 10 + 4 + 0 = 94.
+- **UI**: provider calls tab and Settings preview render `ApiExchange` with its badge. The map draws the geofence, Network Availability outage polygons and, when supplied, the telematics area with an approximate straight-line displacement.
+
+## 16. Session metrics (R16)
+`compute_metrics(repo, include_baseline)` adds the 30-day synthetic history only when `include_baseline` is true. The Dashboard shows the totals, with this session's contribution as the metric delta.
+
+## 17. Autonomous shift triage (R17)
+`siteguard/agent/triage.py` holds a `TriageRun` in `Repository.triage` and works through an agenda of PERCEIVE, CORRELATE and PLAN, then one ACT per group, then VERIFY and REPORT.
+- **Inbox:** built from the unreachable assets of four shift scenarios, with seeded arrival offsets.
+- **Correlation:** alerts are grouped by site within a 5-minute window.
+- **Plan:** groups are ordered by score = 10 × highest criticality weight + number of assets. Each group is matched to the scenario whose site and unreachable-asset set equal the group's, which supplies the synthetic evidence.
+- **ACT:** each group runs `scenario_service.start_run` plus `run_to_completion`.
+- **VERIFY:** five guardrail checks run per incident.
+- **REPORT:** the shift handover and human queue are written.
+- **Playback:** the page plays one agenda item per rerun, like scenario playback, with no threads.
+
+## 18. Resilio Assistant (R18)
+`siteguard/assistant/` contains these parts:
+- `guardrails.check` runs first.
+- Imperative safe tools follow (scenario, recheck, triage).
+- Then the theft question handler.
+- Then intent handlers that resolve a focus incident: an explicit incident ID first, then an asset ID, scenario words, the selected incident, and finally the most recent incident.
+- Then the documented knowledge entries, and finally an explicit out-of-scope reply.
+
+Replies are `AssistantReply(text, citations, intent, grounded, guardrail, action_taken)`. Chat history is `Repository.chat` and is redacted before storage. No model, no network, no secrets.

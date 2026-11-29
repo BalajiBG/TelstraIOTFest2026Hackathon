@@ -1,12 +1,18 @@
-﻿import streamlit as st
+import streamlit as st
 
 BLUE, TEAL, CHARCOAL = "#0B5CAD", "#0FA3A3", "#2B2F36"
 
 _CSS = f"""
 <style>
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
-html, body, .stApp, [class*="st-"], button, input, textarea, select {{
+html, body, .stApp, p, li, label, h1, h2, h3, h4, h5, h6, td, th, button, input, textarea, select,
+[data-testid="stMarkdownContainer"], [data-testid="stCaptionContainer"], [data-testid="stMetricValue"],
+[data-testid="stMetricLabel"], [data-testid="stChatMessageContent"], .rs-badge, .rs-pill {{
   font-family: "Inter", "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif !important; }}
+/* Keep Streamlit's icon font for expander arrows, chat avatars and other icons. */
+[data-testid="stIconMaterial"], [data-testid="stExpanderIcon"], .material-symbols-rounded,
+span[class*="material-symbols"], [data-testid="stChatMessageAvatarUser"] span,
+[data-testid="stChatMessageAvatarAssistant"] span {{ font-family: "Material Symbols Rounded" !important; }}
 html, body, .stApp {{ font-size: 18px; line-height: 1.55; }}
 [data-testid="stMarkdownContainer"] p, [data-testid="stMarkdownContainer"] li {{ font-size: 1.05rem; line-height: 1.55; }}
 [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {{ font-size: .95rem !important; }}
@@ -33,6 +39,11 @@ label p, [data-testid="stWidgetLabel"] p {{ font-size: 1rem !important; }}
 .rs-card ul {{ padding-left: 1.1rem; margin: 0; font-size: 1rem; }}
 .rs-note {{ border-left: 4px solid {TEAL}; background: #EAF7F7; padding: .5rem .8rem; border-radius: 6px; font-size: 1rem; }}
 .rs-warn {{ border-left: 4px solid #F2B134; background: #FFF6E0; padding: .5rem .8rem; border-radius: 6px; font-size: 1rem; }}
+.rs-status {{ display: flex; flex-wrap: wrap; gap: .5rem; margin: .2rem 0 .8rem 0; }}
+.rs-pill {{ display: inline-flex; align-items: baseline; gap: .45rem; border: 1px solid #D6E0EA; border-left: 4px solid {TEAL};
+  border-radius: 8px; padding: .3rem .7rem; background: #F7FAFC; font-size: .92rem; }}
+.rs-pill .k {{ color: #5A6270; }}
+.rs-pill .val {{ color: {CHARCOAL}; font-weight: 700; }}
 .rs-kpi {{ border: 1px solid #D6E0EA; border-radius: 10px; padding: .6rem .8rem; background: #F7FAFC; }}
 .rs-kpi .v {{ font-size: 1.8rem; font-weight: 700; color: {BLUE}; }}
 .rs-kpi .l {{ font-size: .92rem; color: {CHARCOAL}; }}

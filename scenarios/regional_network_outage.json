@@ -1,14 +1,33 @@
-﻿{
-  "scenario_id": "regional_network_outage", "number": 3, "name": "Regional Network Outage",
+{
+  "scenario_id": "regional_network_outage",
+  "number": 3,
+  "name": "Regional Network Outage",
   "summary": "Every asset at the Ballarat site becomes unreachable during an applicable mobile-network outage.",
   "business_question": "Are these five alerts one network event?",
-  "primary_asset_id": "EXC-BAL-001", "site_id": "SITE-BALLARAT-01",
+  "primary_asset_id": "EXC-BAL-001",
+  "site_id": "SITE-BALLARAT-01",
   "expected_classification": "REGIONAL_NETWORK_OUTAGE",
-  "unreachable_asset_ids": ["EXC-BAL-001", "GEN-BAL-001", "PUMP-BAL-001", "CAM-BAL-001", "SENSOR-BAL-001"],
-  "connectivity": {"lost": true, "confirmations": 2, "flap_count": 0, "observed_age_minutes": 2},
-  "network": {"status": "OUTAGE", "outage_applicable": true, "observed_age_minutes": 3, "summary": "Synthetic regional outage affecting the Ballarat area."},
-  "location": {"verified": null, "observed_age_minutes": 3, "summary": "Not returned while the outage applies. Not required for this decision."},
+  "unreachable_asset_ids": [
+    "EXC-BAL-001",
+    "GEN-BAL-001",
+    "PUMP-BAL-001",
+    "CAM-BAL-001",
+    "SENSOR-BAL-001"
+  ],
+  "connectivity": {
+    "fixture": "CONNECTIVITY_DISCONNECTED",
+    "recent_disconnect_alerts": 0
+  },
+  "network": {
+    "fixture": "CURRENT_NETWORK_AVAILABILITY_ISSUE_PRESENT"
+  },
+  "location": {
+    "fixture": "VERIFICATION_TRUE"
+  },
+  "telematics": null,
   "prior_similar_events": 1,
-  "recheck_outcomes": ["RECOVERED"],
+  "recheck_outcomes": [
+    "RECOVERED"
+  ],
   "diagnostic_summary": "Site reachable only through the affected mobile network."
 }

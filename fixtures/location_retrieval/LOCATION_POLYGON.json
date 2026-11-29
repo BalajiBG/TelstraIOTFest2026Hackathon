@@ -1,0 +1,37 @@
+{
+  "_meta": {
+    "source": "synthetic_contract_mock",
+    "api": "location_retrieval",
+    "name": "LOCATION_POLYGON",
+    "seed": 2026,
+    "http_status": 200,
+    "note": "Spec example name LOCATION_POLYGON. Synthetic area on the Geelong to Ballarat route.",
+    "unconfirmed_fields": [
+      "area.center",
+      "area.radius",
+      "area.boundary"
+    ]
+  },
+  "lastLocationTime": "2026-11-18T02:12:00Z",
+  "area": {
+    "areaType": "POLYGON",
+    "boundary": [
+      {
+        "latitude": -37.938,
+        "longitude": 144.088
+      },
+      {
+        "latitude": -37.938,
+        "longitude": 144.112
+      },
+      {
+        "latitude": -37.962,
+        "longitude": 144.112
+      },
+      {
+        "latitude": -37.962,
+        "longitude": 144.088
+      }
+    ]
+  }
+}

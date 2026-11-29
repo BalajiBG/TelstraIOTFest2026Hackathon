@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "source": "synthetic_contract_mock",
+    "api": "location_retrieval",
+    "name": "LOCATION_CIRCLE_WITH_DEVICE",
+    "seed": 2026,
+    "http_status": 200,
+    "note": "Spec example name. The mock echoes the requested device.phoneNumber.",
+    "unconfirmed_fields": [
+      "area.center",
+      "area.radius",
+      "area.boundary"
+    ]
+  },
+  "lastLocationTime": "2026-11-18T02:10:00Z",
+  "area": {
+    "areaType": "CIRCLE",
+    "center": {
+      "latitude": -38.108,
+      "longitude": 144.375
+    },
+    "radius": 200
+  },
+  "device": {
+    "phoneNumber": "+123456789"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "_meta": {
+    "source": "synthetic_contract_mock",
+    "api": "location_verification",
+    "name": "VERIFICATION_TRUE_WITH_DEVICE",
+    "seed": 2026,
+    "http_status": 200,
+    "note": "Spec example name. The mock echoes the requested device.phoneNumber."
+  },
+  "verificationResult": "TRUE",
+  "lastLocationTime": "2026-11-18T02:11:00Z",
+  "device": {
+    "phoneNumber": "+123456789"
+  }
+}

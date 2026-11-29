@@ -1,18 +1,38 @@
-﻿{
-  "scenario_id": "approved_equipment_transfer", "number": 2, "name": "Approved Equipment Transfer",
+{
+  "scenario_id": "approved_equipment_transfer",
+  "number": 2,
+  "name": "Approved Equipment Transfer",
   "summary": "The same excavator is being moved from Geelong to Ballarat under an approved transport job.",
   "business_question": "Is this location exception an approved movement?",
-  "primary_asset_id": "EXC-GEE-001", "site_id": "SITE-GEELONG-01",
+  "primary_asset_id": "EXC-GEE-001",
+  "site_id": "SITE-GEELONG-01",
   "expected_classification": "PLANNED_ASSET_MOVEMENT",
-  "unreachable_asset_ids": ["EXC-GEE-001"],
-  "connectivity": {"lost": true, "confirmations": 2, "flap_count": 1, "observed_age_minutes": 2},
-  "network": {"status": "AVAILABLE", "outage_applicable": false, "observed_age_minutes": 3, "summary": ""},
-  "location": {"verified": false, "observed_age_minutes": 3, "summary": "Not verified at the original site."},
-  "telematics": {"latitude": -37.9500, "longitude": 144.1000, "observed_age_minutes": 4, "forced": false,
-                 "path": [[-38.1330, 144.3500], [-38.0400, 144.2200], [-37.9500, 144.1000]]},
-  "transport_job": {"destination_site_id": "SITE-BALLARAT-01", "start_offset_minutes": -40, "end_offset_minutes": 180,
-                    "description": "Approved transfer Geelong to Ballarat (synthetic)"},
+  "unreachable_asset_ids": [
+    "EXC-GEE-001"
+  ],
+  "connectivity": {
+    "fixture": "CONNECTIVITY_DISCONNECTED",
+    "recent_disconnect_alerts": 0
+  },
+  "network": {
+    "fixture": "NO_NETWORK_AVAILABILITY_RECORDS"
+  },
+  "location": {
+    "fixture": "VERIFICATION_FALSE"
+  },
+  "telematics": {
+    "fixture": "LOCATION_POLYGON",
+    "forced": false
+  },
+  "transport_job": {
+    "destination_site_id": "SITE-BALLARAT-01",
+    "start_offset_minutes": -40,
+    "end_offset_minutes": 180,
+    "description": "Approved transfer Geelong to Ballarat (synthetic)"
+  },
   "prior_similar_events": 1,
-  "recheck_outcomes": ["DESTINATION_VERIFIED"],
+  "recheck_outcomes": [
+    "DESTINATION_VERIFIED"
+  ],
   "comparison_note": "The same failed location verification produces a different decision because approved operational context explains the movement."
 }

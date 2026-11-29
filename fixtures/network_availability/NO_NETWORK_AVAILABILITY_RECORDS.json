@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "source": "synthetic_contract_mock",
+    "api": "network_availability",
+    "name": "NO_NETWORK_AVAILABILITY_RECORDS",
+    "seed": 2026,
+    "http_status": 200,
+    "note": "Sandbox scenario NO_NETWORK_AVAILABILITY_RECORDS: no outage records for the queried area.",
+    "unconfirmed_fields": [
+      "cause",
+      "startTime",
+      "endTime",
+      "affectedAreas"
+    ]
+  },
+  "correlation-id": "f38b2ffc-80a4-4f5a-91c9-bc701e7ea419",
+  "status": 200,
+  "timestamp": 1794967860000,
+  "past": [],
+  "current": [],
+  "near_future": [],
+  "far_future": []
+}

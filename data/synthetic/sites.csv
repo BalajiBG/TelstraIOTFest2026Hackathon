@@ -1,0 +1,8 @@
+site_id,name,project,region,suburb,state,postcode,latitude,longitude,geofence_radius_m,synthetic
+SITE-GEELONG-01,Geelong Construction Site,Geelong Infrastructure Demonstration,Victoria,Geelong,VIC,3220,-38.133,144.35,750,True
+SITE-BALLARAT-01,Ballarat Construction Site,Ballarat Infrastructure Demonstration,Victoria,Ballarat,VIC,3350,-37.548,143.83,750,True
+SITE-BENDIGO-01,Bendigo Infrastructure Site,Bendigo Infrastructure Demonstration,Victoria,Bendigo,VIC,3550,-36.77,144.27,750,True
+SITE-PARRAMATTA-01,Parramatta Rail Works,Western Sydney Rail Demonstration,New South Wales,Parramatta,NSW,2150,-33.815,151.003,750,True
+SITE-TOWNSVILLE-01,Townsville Port Upgrade,Townsville Port Demonstration,Queensland,Townsville,QLD,4810,-19.26,146.82,750,True
+SITE-PORTHEDLAND-01,Port Hedland Haul Road,Pilbara Logistics Demonstration,Western Australia,Port Hedland,WA,6721,-20.31,118.6,750,True
+SITE-PORTADELAIDE-01,Port Adelaide Wharf Works,Port Adelaide Demonstration,South Australia,Port Adelaide,SA,5015,-34.85,138.5,750,True

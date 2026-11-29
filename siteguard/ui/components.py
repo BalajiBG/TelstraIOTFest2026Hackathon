@@ -5,9 +5,12 @@ import pandas as pd
 import streamlit as st
 
 from siteguard import (
-    DISCLAIMER, PRODUCT_DESCRIPTOR, PRODUCT_NAME, RISK_FLAG_NOTICE, SIMULATED_NOTICE, SYNTHETIC_NOTICE, TAGLINE,
+    PRODUCT_DESCRIPTOR, PRODUCT_NAME, RISK_FLAG_NOTICE, SIMULATED_NOTICE, SYNTHETIC_NOTICE, TAGLINE,
 )
 from siteguard.app_state import get_repo, reset_all
+from siteguard.config import SIM_EPOCH
+from siteguard.providers.contracts.common import ApiExchange
+from siteguard.providers.preview import fixture_telematics
 from siteguard.enums import AppMode, IncidentStatus, RunStatus
 from siteguard.logging_config import get_logger
 from siteguard.models import DecisionRecord, Incident, ScenarioDefinition, ScenarioRun
@@ -18,7 +21,9 @@ from siteguard.ui.styles import apply_styles
 
 logger = get_logger()
 
-PAGE_COMMAND = "app.py"
+PAGE_DASHBOARD = "pages/0_Dashboard.py"
+PAGE_ASSISTANT = "pages/6_Resilio_Assistant.py"
+PAGE_TRIAGE = "pages/5_Autonomous_Shift_Triage.py"
 PAGE_LAB = "pages/1_Scenario_Lab.py"
 PAGE_INCIDENTS = "pages/2_Incident_Intelligence.py"
 PAGE_ASSETS = "pages/3_Asset_Intelligence_and_Agent_Activity.py"
@@ -38,10 +43,15 @@ def _sidebar(repo: Repository) -> None:
     with st.sidebar:
         st.markdown(f"### {PRODUCT_NAME}")
         st.caption(PRODUCT_DESCRIPTOR)
-        st.markdown(badge(f"{repo.mode.value} MODE", "teal") + badge("SYNTHETIC DATA", "charcoal"), unsafe_allow_html=True)
+        st.caption(f"Environment: {repo.mode.value.title()} · synthetic data")
         if repo.mode == AppMode.SANDBOX and not repo.settings.sandbox_configured:
             st.warning("Sandbox integration is not configured. Running deterministic Demo Mode.")
-        st.caption(DISCLAIMER)
+        if repo.settings.llm_configured:
+            from siteguard.llm import narrator
+
+            repo.llm_enabled = st.toggle("AI narration (Amazon Bedrock)", value=repo.llm_enabled, key="sidebar_llm")
+            model = narrator.active_model(repo)
+            st.caption(f"Model: {model}" if model else f"AI narration: {narrator.status(repo)}")
         repo.step_delay_seconds = st.slider("Playback delay per step (s)", 0.2, 2.5, float(repo.step_delay_seconds), 0.1,
                                             key="sidebar_step_delay")
         if st.button("Reset all demo data", key="sidebar_reset_all"):
@@ -49,34 +59,139 @@ def _sidebar(repo: Repository) -> None:
             st.rerun()
 
 
-def render_header(compact: bool = False) -> None:
+def _page_status(repo: Repository, page: str) -> list[tuple[str, str]]:
+    """Live, page-specific status items shown under the header, like an operations console."""
+    incidents = list(repo.incidents.values())
+    open_ = sum(1 for i in incidents if i.status != IncidentStatus.RESOLVED)
+    pending = sum(1 for a in repo.actions if a.action_status.value == "AWAITING_APPROVAL")
+    resolved = len(incidents) - open_
+    if page == "lab":
+        return [("Scenarios", str(len(ss.list_scenarios()))), ("Run this session", str(len(repo.runs))),
+                ("Awaiting approval", str(pending)), ("Replay", "Deterministic")]
+    if page == "incidents":
+        return [("Open incidents", str(open_)), ("Awaiting approval", str(pending)), ("Resolved", str(resolved)),
+                ("Audit events", str(len(repo.audit)))]
+    if page == "assets":
+        mobile = sum(1 for a in repo.assets.values() if a.mobility.value == "Mobile")
+        return [("Sites", str(len(repo.sites))), ("Connected assets", str(len(repo.assets))), ("Mobile assets", str(mobile)),
+                ("Geofence", "750 m"), ("Customer telematics", "On" if repo.telematics_enabled else "Off")]
+    if page == "business":
+        a = repo.assumptions
+        return [("Manual check", f"{a['manual_minutes_per_alert']:.0f} min"),
+                ("Field visit", f"AUD {a['field_investigation_cost_aud']:,.0f}"),
+                ("Trip emissions", f"{a['field_trip_emissions_kg']:.0f} kg CO2e"), ("Provider", repo.mode.value.title())]
+    if page == "triage":
+        t = repo.triage
+        if t is None:
+            return [("Inbox", "Not started"), ("Correlation window", "5 min"), ("Human decisions", "0")]
+        passed = sum(c.passed for c in t.checks)
+        return [("Inbox", f"{len(t.inbox)} alerts"), ("Incidents", str(len(t.groups))),
+                ("Guardrail checks", f"{passed}/{len(t.checks)}" if t.checks else "Pending"),
+                ("Human decisions", str(len(t.human_queue))), ("Status", "Complete" if t.complete else "Running")]
+    if page == "telemetry":
+        return [("Devices", str(len(repo.assets))), ("Heartbeat", "every 60 s"), ("Alert after", "3 missed"),
+                ("Source", "Synthetic telemetry files")]
+    if page == "data":
+        return [("Sites", str(len(repo.sites))), ("Assets", str(len(repo.assets))), ("History records", str(len(repo.history))),
+                ("Seed", "2026"), ("Storage", "Committed files")]
+    if page == "assistant":
+        return [("Answers", "Grounded"), ("Sources", "On every reply"), ("Approvals", "Human only"),
+                ("Conversation", f"{len(repo.chat) // 2} question(s)")]
+    return [("Sites monitored", str(len(repo.sites))), ("Connected assets", str(len(repo.assets))),
+            ("Open incidents", str(open_)), ("Awaiting approval", str(pending)), ("Environment", repo.mode.value.title())]
+
+
+def render_header(compact: bool = False, page: str = "command") -> None:
     repo = get_repo()
     st.markdown(
         f'<div class="rs-hero"><div class="desc">{esc(PRODUCT_DESCRIPTOR)}</div><h1>{esc(PRODUCT_NAME)}</h1>'
         f'<div class="tag">{esc(TAGLINE)}</div></div>', unsafe_allow_html=True)
-    st.markdown(badge(f"{repo.mode.value} MODE", "teal") + badge("SYNTHETIC DATA", "charcoal") + badge("SIMULATED ACTIONS", "blue")
-                + f' <span style="font-size:.95rem">{esc(DISCLAIMER)}</span>', unsafe_allow_html=True)
+    pills = "".join(f'<span class="rs-pill"><span class="k">{esc(k)}</span><span class="val">{esc(v)}</span></span>'
+                    for k, v in _page_status(repo, page))
+    st.markdown(f'<div class="rs-status">{pills}</div>', unsafe_allow_html=True)
     if not compact:
         st.caption(SYNTHETIC_NOTICE)
+
+
+def ai_badges(model: str, figures: int) -> str:
+    return (badge(f"AI-phrased · {model} on Amazon Bedrock", "blue")
+            + badge(f"Grounding check passed · {figures} figure(s) verified", "teal"))
+
+
+def render_narration(repo: Repository, key: str, title: str, button: str, facts_fn, task_fn) -> None:
+    """A one-click AI narration (briefing or handover) built only from session facts, with a grounding check."""
+    from siteguard.llm import narrator
+
+    state = narrator.status(repo)
+    if state == "not configured":
+        st.caption(f"{title}: add Amazon Bedrock settings to .env to enable AI narration.")
+        return
+    if state != "active":
+        st.caption(f"{title}: AI narration is {state}.")
+        return
+    cached = repo.narrations.get(key)
+    if st.button(button if cached is None else f"Regenerate {title.lower()}", key=f"narrate_{key}"):
+        with st.spinner("Writing from the evidence..."):
+            result = task_fn(repo, facts_fn())
+        repo.narrations[key] = result if result is not None else "FAILED"
+        st.rerun()
+    if cached == "FAILED":
+        st.warning("The AI text did not pass the grounding check or the model was unavailable, so nothing is shown. "
+                   "The evidence above is complete without it.")
+    elif cached is not None:
+        with st.container(border=True):
+            st.markdown(f"**{title}**")
+            st.markdown(cached.text)
+            st.markdown(ai_badges(cached.label, cached.check.checked_figures), unsafe_allow_html=True)
+            st.caption("Written by the model only from this incident's recorded evidence. It cannot take actions. "
+                       "Approvals stay with a named human.")
+            with st.expander("Facts the model was given", expanded=False):
+                st.text(facts_fn())
 
 
 def note(text: str, warn: bool = False) -> None:
     st.markdown(f'<div class="{"rs-warn" if warn else "rs-note"}">{esc(text)}</div>', unsafe_allow_html=True)
 
 
-def kpi(column, value: str, text: str) -> None:
-    column.markdown(f'<div class="rs-kpi"><div class="v">{esc(value)}</div><div class="l">{esc(text)}</div></div>', unsafe_allow_html=True)
+def kpi(column, value: str, text: str, sub: str = "") -> None:
+    sub_html = f'<div class="l" style="opacity:.75;margin-top:.2rem">{esc(sub)}</div>' if sub else ""
+    column.markdown(f'<div class="rs-kpi"><div class="v">{esc(value)}</div><div class="l">{esc(text)}</div>{sub_html}</div>',
+                    unsafe_allow_html=True)
 
 
 def go_to(page: str) -> None:
     st.switch_page(page)
 
 
-def telematics_for(repo: Repository, scenario: ScenarioDefinition) -> Optional[dict]:
+def telematics_for(repo: Repository, scenario: ScenarioDefinition, run: Optional[ScenarioRun] = None) -> Optional[dict]:
+    """Telematics observed in the run, or the scenario's Location Retrieval-shaped fixture in DEMO mode."""
+    if run is not None and run.extras.get("telematics"):
+        return run.extras["telematics"]
     spec = scenario.telematics
-    if spec is None or not (repo.telematics_enabled or spec.forced):
+    if spec is None or not (repo.telematics_enabled or spec.forced) or repo.mode == AppMode.SANDBOX:
         return None
-    return {"latitude": spec.latitude, "longitude": spec.longitude, "path": [tuple(p) for p in spec.path]}
+    site, asset = repo.sites[scenario.site_id], repo.assets[scenario.primary_asset_id]
+    return fixture_telematics(spec.fixture, site, asset, repo.settings.location_max_age_seconds, SIM_EPOCH)
+
+
+def render_exchange(exchange: Optional[ApiExchange], kp: str) -> None:
+    """Raw request and response envelope with an honest source badge. The authorization header is never stored."""
+    if exchange is None:
+        st.caption("No request was sent.")
+        return
+    kind = {"synthetic_contract_mock": "teal", "recorded_sandbox_sample": "blue", "sandbox_response": "charcoal"}
+    st.markdown(badge(exchange.badge, kind[exchange.source.value]), unsafe_allow_html=True)
+    if exchange.fixture_name:
+        st.caption(f"Fixture: {exchange.request.api}/{exchange.fixture_name}. This is not a live API call.")
+    left, right = st.columns(2)
+    req = exchange.request
+    with left:
+        st.markdown("**Request**")
+        st.json({"method": req.method, "path": req.path, "operationId": req.operation or "not published",
+                 "query": req.params or None, "headers": req.headers, "body": req.body}, expanded=True)
+    with right:
+        st.markdown(f"**Response** (HTTP {exchange.http_status if exchange.http_status is not None else 'n/a'})")
+        st.json({"headers": exchange.response_headers, "body": exchange.response_body}, expanded=True)
 
 
 # ---------- decision details ----------
@@ -143,7 +258,7 @@ def render_approval_controls(repo: Repository, incident: Incident, kp: str, appr
 
 def signals_frame(run: ScenarioRun) -> pd.DataFrame:
     return pd.DataFrame([{"Time": fmt_time(s.sim_time), "Signal": s.label, "Value": s.value, "Source": s.source,
-                          "Data": "Synthetic" if s.synthetic else "Provider error"} for s in run.signal_log])
+                          "Data origin": s.origin} for s in run.signal_log])
 
 
 def tools_frame(run: ScenarioRun) -> pd.DataFrame:
@@ -153,8 +268,22 @@ def tools_frame(run: ScenarioRun) -> pd.DataFrame:
 
 
 def provider_frame(run: ScenarioRun) -> pd.DataFrame:
-    return pd.DataFrame([{"Time": fmt_time(p.timestamp), "Provider": p.provider, "Method": p.method,
-                          "Status": p.status, "Summary": p.summary} for p in run.provider_calls])
+    return pd.DataFrame([{"Time": fmt_time(p.timestamp), "API": p.api, "Request": (
+        f"{p.exchange.request.method} {p.exchange.request.path}" if p.exchange else p.method),
+        "Status": p.status, "Correlator": p.correlator or "n/a", "Source": p.source_badge or "n/a",
+        "Provider": p.provider} for p in run.provider_calls])
+
+
+def render_provider_calls(run: ScenarioRun, kp: str) -> None:
+    df = provider_frame(run)
+    if df.empty:
+        st.caption("No provider calls yet.")
+        return
+    st.dataframe(df, hide_index=True, width="stretch")
+    options = list(range(len(run.provider_calls)))
+    pick = st.selectbox("Show raw request and response", options, key=f"{kp}_prov_pick",
+                        format_func=lambda i: f"{run.provider_calls[i].api}: {run.provider_calls[i].status}")
+    render_exchange(run.provider_calls[pick].exchange, f"{kp}_prov_{pick}")
 
 
 def context_frame(run: ScenarioRun) -> pd.DataFrame:
@@ -220,7 +349,7 @@ def render_chain(repo: Repository, run: ScenarioRun) -> None:
         st.caption("Estimated outcomes use configurable demonstration assumptions on synthetic scenarios.")
 
 
-def render_run_panel(repo: Repository, scenario: ScenarioDefinition, kp: str, judge: bool = False) -> None:
+def render_run_panel(repo: Repository, scenario: ScenarioDefinition, kp: str) -> None:
     sid = scenario.scenario_id
     run = ss.get_run(repo, sid)
     status = run.status if run else RunStatus.NOT_STARTED
@@ -229,38 +358,34 @@ def render_run_panel(repo: Repository, scenario: ScenarioDefinition, kp: str, ju
     can_recheck = bool(run and run.recheck_scheduled and not resolved and status in
                        (RunStatus.WAITING_RECHECK, RunStatus.AWAITING_APPROVAL, RunStatus.COMPLETE))
     stepping = status in (RunStatus.RUNNING, RunStatus.PAUSED)
-    names = (["Pause Demo", "Continue Demo", "Recheck", "Review Incident", "Replay Demo", "Reset Demo"] if judge else
-             ["Start", "Next Step", "Run to Completion", "Pause", "Continue", "Recheck", "Reset"])
+    names = ["Start" if run is None else "Replay", "Next Step", "Run to Completion", "Pause", "Continue", "Recheck",
+             "Review Incident", "Reset"]
     cols = st.columns(len(names))
     clicked: Optional[str] = None
     for idx, (col, name) in enumerate(zip(cols, names)):
         disabled = {
-            "Pause Demo": status != RunStatus.RUNNING, "Pause": status != RunStatus.RUNNING,
-            "Continue Demo": status != RunStatus.PAUSED, "Continue": status != RunStatus.PAUSED,
-            "Recheck": not can_recheck, "Review Incident": incident is None,
-            "Replay Demo": run is None, "Reset Demo": run is None, "Reset": run is None,
-            "Start": run is not None, "Next Step": not stepping, "Run to Completion": not stepping,
+            "Start": False, "Replay": False, "Next Step": not stepping, "Run to Completion": not stepping,
+            "Pause": status != RunStatus.RUNNING, "Continue": status != RunStatus.PAUSED,
+            "Recheck": not can_recheck, "Review Incident": incident is None, "Reset": run is None,
         }[name]
-        if col.button(name, key=f"{kp}_btn_{idx}", disabled=disabled):
+        if col.button(name, key=f"{kp}_btn_{idx}", disabled=disabled, type="primary" if idx == 0 else "secondary"):
             clicked = name
     if clicked:
         try:
-            if clicked == "Start":
-                ss.start_run(repo, sid, auto=True)
-            elif clicked == "Replay Demo":
+            if clicked in ("Start", "Replay"):
                 ss.start_run(repo, sid, auto=True)
             elif clicked == "Next Step":
                 ss.pause(repo, sid)
                 ss.step_run(repo, sid)
             elif clicked == "Run to Completion":
                 ss.run_to_completion(repo, sid)
-            elif clicked in ("Pause", "Pause Demo"):
+            elif clicked == "Pause":
                 ss.pause(repo, sid)
-            elif clicked in ("Continue", "Continue Demo"):
+            elif clicked == "Continue":
                 ss.resume(repo, sid)
             elif clicked == "Recheck":
                 ss.recheck(repo, sid)
-            elif clicked in ("Reset", "Reset Demo"):
+            elif clicked == "Reset":
                 ss.reset(repo, sid)
             elif clicked == "Review Incident" and incident is not None:
                 repo.selected_incident_id = incident.incident_id
@@ -295,8 +420,9 @@ def render_run_panel(repo: Repository, scenario: ScenarioDefinition, kp: str, ju
             note(RISK_FLAG_NOTICE, warn=True)
         if run.pending_action_id:
             st.markdown("---")
-            render_approval_controls(repo, incident, f"{kp}_appr", "Approve Escalation" if judge else "Approve",
-                                     "Reject Escalation" if judge else "Reject")
+            pending = next((a for a in repo.actions_for(incident.incident_id) if a.action_id == run.pending_action_id), None)
+            noun = " Escalation" if pending is not None and pending.action_type.value == "SECURITY_ESCALATION" else ""
+            render_approval_controls(repo, incident, f"{kp}_appr", f"Approve{noun}", f"Reject{noun}")
         elif incident.approval_status.value in ("APPROVED", "REJECTED"):
             st.success(f"Escalation decision recorded: {incident.approval_status.value.title()}. {SIMULATED_NOTICE}")
     tabs = st.tabs(["Raw signals", "Operational context", "Provider calls", "Agent tool calls", "Confidence and evidence"])
@@ -305,7 +431,7 @@ def render_run_panel(repo: Repository, scenario: ScenarioDefinition, kp: str, ju
     with tabs[1]:
         show_frame(context_frame(run), "No context checked yet.")
     with tabs[2]:
-        show_frame(provider_frame(run), "No provider calls yet.")
+        render_provider_calls(run, kp)
     with tabs[3]:
         show_frame(tools_frame(run), "No tool calls yet.")
     with tabs[4]:

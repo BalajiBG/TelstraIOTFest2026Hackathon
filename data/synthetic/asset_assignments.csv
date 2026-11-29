@@ -1,0 +1,24 @@
+asset_id,site_id,project,assigned_from,active
+EXC-GEE-001,SITE-GEELONG-01,Geelong Infrastructure Demonstration,2026-09-19T02:14:00Z,True
+GEN-GEE-001,SITE-GEELONG-01,Geelong Infrastructure Demonstration,2026-09-19T02:14:00Z,True
+PUMP-GEE-001,SITE-GEELONG-01,Geelong Infrastructure Demonstration,2026-09-19T02:14:00Z,True
+CAM-GEE-001,SITE-GEELONG-01,Geelong Infrastructure Demonstration,2026-09-19T02:14:00Z,True
+SENSOR-GEE-001,SITE-GEELONG-01,Geelong Infrastructure Demonstration,2026-09-19T02:14:00Z,True
+EXC-BAL-001,SITE-BALLARAT-01,Ballarat Infrastructure Demonstration,2026-09-19T02:14:00Z,True
+GEN-BAL-001,SITE-BALLARAT-01,Ballarat Infrastructure Demonstration,2026-09-19T02:14:00Z,True
+PUMP-BAL-001,SITE-BALLARAT-01,Ballarat Infrastructure Demonstration,2026-09-19T02:14:00Z,True
+CAM-BAL-001,SITE-BALLARAT-01,Ballarat Infrastructure Demonstration,2026-09-19T02:14:00Z,True
+SENSOR-BAL-001,SITE-BALLARAT-01,Ballarat Infrastructure Demonstration,2026-09-19T02:14:00Z,True
+EXC-BEN-001,SITE-BENDIGO-01,Bendigo Infrastructure Demonstration,2026-09-19T02:14:00Z,True
+GEN-BEN-001,SITE-BENDIGO-01,Bendigo Infrastructure Demonstration,2026-09-19T02:14:00Z,True
+PUMP-BEN-001,SITE-BENDIGO-01,Bendigo Infrastructure Demonstration,2026-09-19T02:14:00Z,True
+CAM-BEN-001,SITE-BENDIGO-01,Bendigo Infrastructure Demonstration,2026-09-19T02:14:00Z,True
+SENSOR-BEN-001,SITE-BENDIGO-01,Bendigo Infrastructure Demonstration,2026-09-19T02:14:00Z,True
+EXC-PAR-001,SITE-PARRAMATTA-01,Western Sydney Rail Demonstration,2026-09-19T02:14:00Z,True
+SENSOR-PAR-001,SITE-PARRAMATTA-01,Western Sydney Rail Demonstration,2026-09-19T02:14:00Z,True
+EXC-TSV-001,SITE-TOWNSVILLE-01,Townsville Port Demonstration,2026-09-19T02:14:00Z,True
+SENSOR-TSV-001,SITE-TOWNSVILLE-01,Townsville Port Demonstration,2026-09-19T02:14:00Z,True
+EXC-PHE-001,SITE-PORTHEDLAND-01,Pilbara Logistics Demonstration,2026-09-19T02:14:00Z,True
+SENSOR-PHE-001,SITE-PORTHEDLAND-01,Pilbara Logistics Demonstration,2026-09-19T02:14:00Z,True
+EXC-PAD-001,SITE-PORTADELAIDE-01,Port Adelaide Demonstration,2026-09-19T02:14:00Z,True
+SENSOR-PAD-001,SITE-PORTADELAIDE-01,Port Adelaide Demonstration,2026-09-19T02:14:00Z,True

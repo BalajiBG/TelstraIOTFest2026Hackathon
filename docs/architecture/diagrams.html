@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telstra Resilio - Architecture and flow diagrams</title>
+<style>
+  :root { --blue:#0B5CAD; --teal:#0FA3A3; --charcoal:#2B2F36; --line:#D6E0EA; --soft:#F4F8FB; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Inter, "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; color:var(--charcoal);
+         font-size:17px; line-height:1.55; background:#fff; }
+  header { background:linear-gradient(120deg, var(--blue) 0%, #0A3D75 70%, var(--charcoal) 100%); color:#fff; padding:22px 32px; }
+  header .desc { color:#BFE9E9; font-weight:600; letter-spacing:.05em; text-transform:uppercase; font-size:.8rem; }
+  header h1 { margin:4px 0 2px; font-size:1.9rem; }
+  header p { margin:0; opacity:.9; }
+  .layout { display:grid; grid-template-columns:280px 1fr; }
+  nav { position:sticky; top:0; align-self:start; height:100vh; overflow:auto; padding:20px; border-right:1px solid var(--line); background:var(--soft); }
+  nav h3 { margin:14px 0 6px; font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--blue); }
+  nav ol { margin:0; padding-left:20px; font-size:.93rem; }
+  nav a { color:var(--charcoal); text-decoration:none; } nav a:hover { color:var(--teal); }
+  main { padding:24px 36px 60px; max-width:1200px; }
+  h2.group { border-bottom:3px solid var(--teal); padding-bottom:4px; margin-top:28px; }
+  section { margin:26px 0 34px; scroll-margin-top:16px; }
+  .head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .head h3 { margin:0; color:var(--blue); }
+  .card { border:1px solid var(--line); border-top:4px solid var(--teal); border-radius:10px; padding:18px; margin-top:10px;
+          background:#fff; overflow-x:auto; text-align:center; }
+  .note { margin:8px 2px; font-size:.95rem; color:#4A5260; }
+  code { background:var(--soft); padding:1px 5px; border-radius:4px; font-size:.9em; }
+  .dl { border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 12px; cursor:pointer; font-size:.85rem; color:var(--blue); }
+  .dl:hover { border-color:var(--teal); }
+  footer { color:#6B7380; font-size:.85rem; margin-top:40px; }
+  @media print { nav, .dl { display:none; } .layout { display:block; } section { break-inside:avoid; } }
+  @media (max-width:900px) { .layout { display:block; } nav { position:static; height:auto; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="desc">Connected Asset Operational Resilience</div>
+  <h1>Telstra Resilio: architecture and flow diagrams</h1>
+  <p>17 diagrams. Generated from ARCHITECTURE.md and FLOWS.md. All data is synthetic and every external action is simulated.</p>
+</header>
+<div class="layout">
+<nav><h3>Architecture</h3><ol>
+<li><a href="#architecture-system-context">System context</a></li>
+<li><a href="#architecture-component-architecture">Component architecture</a></li>
+<li><a href="#architecture-primary-investigation-sequence">Primary investigation sequence</a></li>
+<li><a href="#architecture-planned-transfer-comparison">Planned-transfer comparison</a></li>
+<li><a href="#architecture-decision-hierarchy">Decision hierarchy</a></li>
+<li><a href="#architecture-agent-state-machine">Agent state machine</a></li>
+<li><a href="#architecture-deployment-architecture">Deployment architecture</a></li>
+<li><a href="#architecture-contract-faithful-provider-layer">Contract-faithful provider layer</a></li>
+</ol>
+<h3>Flows</h3><ol>
+<li><a href="#flows-iot-data-flow-devices-network-apis-resilio">IoT data flow (devices, network APIs, Resilio)</a></li>
+<li><a href="#flows-end-to-end-business-flow-signal-to-outcome">End-to-end business flow (Signal to Outcome)</a></li>
+<li><a href="#flows-primary-investigation-unexpected-excavator-location">Primary investigation: Unexpected Excavator Location</a></li>
+<li><a href="#flows-confidence-calculation-primary-scenario">Confidence calculation (primary scenario)</a></li>
+<li><a href="#flows-autonomous-shift-triage-agent-loop">Autonomous shift triage (agent loop)</a></li>
+<li><a href="#flows-bounded-agent-state-machine">Bounded agent state machine</a></li>
+<li><a href="#flows-resilio-assistant-request-flow-grounded-responsible-ai">Resilio Assistant request flow (grounded, responsible AI)</a></li>
+<li><a href="#flows-human-approval-flow">Human approval flow</a></li>
+<li><a href="#flows-provider-data-flow-demo-recorded-sample-sandbox">Provider data flow (Demo, recorded sample, Sandbox)</a></li>
+</ol></nav>
+<main>
+<h2 class="group">Architecture</h2>
+<section id="architecture-system-context"><div class="head"><h3>System context</h3><button class="dl" data-target="architecture-system-context" title="Download as SVG">Download SVG</button></div>
+<div class="card"><pre class="mermaid">flowchart LR
+  Operator([&quot;Operations user (browser)&quot;]) --&gt; App[&quot;Resilio Streamlit app on AWS EC2&quot;]
+  Devices[&quot;IoT device telemetry&lt;br/&gt;(synthetic heartbeats)&quot;] --&gt; App
+  App --&gt; Providers[&quot;Network API providers&lt;br/&gt;Demo mocks or Sandbox&quot;]
+  Providers -. &quot;OAuth, configured&quot; .-&gt; Sandbox[(&quot;Sandbox network APIs&quot;)]
+  App --&gt; Ctx[&quot;Operational context&lt;br/&gt;assignments, transport, maintenance&quot;]
+  App -. &quot;optional narration&quot; .-&gt; Bedrock[(&quot;Amazon Bedrock&lt;br/&gt;Nova 2 Lite&quot;)]
+  App --&gt; Session[(&quot;Streamlit session state&quot;)]
+  App --&gt; Files[(&quot;Committed synthetic data files&quot;)]</pre></div>
+</section>
+<section id="architecture-component-architecture"><div class="head"><h3>Component architecture</h3><button class="dl" data-target="architecture-component-architecture" title="Download as SVG">Download SVG</button></div>
+<div class="card"><pre class="mermaid">flowchart TB
+  UI[&quot;app.py router + 9 pages + ui/&quot;] --&gt; Services[&quot;services/ scenarios, incidents, actions, audit, export&quot;]
+  UI --&gt; Assistant[&quot;assistant/ guardrails, intents, knowledge&quot;]
+  Services --&gt; Agent[&quot;agent/ ResilioAgent + 20 tools; triage loop&quot;]
+  Agent --&gt; Providers[&quot;providers/ contracts, Demo, Sandbox (OAuth), Normalizer&quot;]
+  Agent --&gt; Decision[&quot;decision/ correlation, confidence, engine&quot;]
+  Services --&gt; Telemetry[&quot;telemetry.py heartbeat monitor&quot;]
+  Assistant --&gt; LLM[&quot;llm/ Bedrock client, fact packs, grounding check&quot;]
+  Services --&gt; Repo[(&quot;repositories.py in session state&quot;)]
+  Repo --&gt; Data[&quot;data_loader.py: data/synthetic/*.csv&quot;]</pre></div>
+</section>
+<section id="architecture-primary-investigation-sequence"><div class="head"><h3>Primary investigation sequence</h3><button class="dl" data-target="architecture-primary-investigation-sequence" title="Download as SVG">Download SVG</button></div>
+<div class="card"><pre class="mermaid">sequenceDiagram
+  participant U as User
+  participant A as ResilioAgent
+  participant P as Provider
+  participant C as Operational context
+  participant D as DecisionEngine
+  U-&gt;&gt;A: Run Unexpected Excavator Location (Scenario Lab)
+  A-&gt;&gt;P: connectivity, network availability, location verification
+  A-&gt;&gt;C: assignment, transport, maintenance, related assets
+  A-&gt;&gt;D: correlated evidence
+  D--&gt;&gt;A: UNEXPECTED_ASSET_LOCATION, 94, risk flag
+  A-&gt;&gt;A: exception, notification, site confirmation, recheck (simulated)
+  A--&gt;&gt;U: escalation awaiting approval
+  U-&gt;&gt;A: Approve or Reject</pre></div>
+</section>
+<section id="architecture-planned-transfer-comparison"><div class="head"><h3>Planned-transfer comparison</h3><button class="dl" data-target="architecture-planned-transfer-comparison" title="Download as SVG">Download SVG</button></div>
+<div class="card"><pre class="mermaid">sequenceDiagram
+  participant A as ResilioAgent
+  participant C as Transport context
+  participant D as DecisionEngine
+  A-&gt;&gt;A: Location Verification FALSE at original site
+  A-&gt;&gt;C: active transport job to Ballarat
+  C--&gt;&gt;A: ACTIVE, window current
+  A-&gt;&gt;D: evidence
+  D--&gt;&gt;A: PLANNED_ASSET_MOVEMENT
+  A-&gt;&gt;A: schedule destination verification, no escalation</pre></div>
+</section>
+<section id="architecture-decision-hierarchy"><div class="head"><h3>Decision hierarchy</h3><button class="dl" data-target="architecture-decision-hierarchy" title="Download as SVG">Download SVG</button></div>
+<div class="card"><pre class="mermaid">flowchart TB
+  S[Evidence] --&gt; R1{1 Transport or maintenance explains?}
+  R1 -- yes --&gt; P[PLANNED_ASSET_MOVEMENT]
+  R1 -- no --&gt; R2{2 Applicable outage?}
+  R2 -- yes --&gt; RO[REGIONAL_NETWORK_OUTAGE]
+  R2 -- no --&gt; R3{3 Several site assets down, network up?}
+  R3 -- yes --&gt; LS[LOCAL_SITE_FAILURE]
+  R3 -- no --&gt; R4{4 One asset, location verified?}
+  R4 -- yes --&gt; IA[INDIVIDUAL_ASSET_CONNECTIVITY_FAILURE]
+  R4 -- no --&gt; R5{5 All unexpected-location evidence aligns?}
+  R5 -- yes --&gt; UL[UNEXPECTED_ASSET_LOCATION + risk flag]
+  R5 -- no --&gt; R6{6 Repeated drops, degraded network?}
+  R6 -- yes --&gt; CD[CONNECTIVITY_DEGRADATION]
+  R6 -- no --&gt; R7{7 Cleared, no location risk?}
+  R7 -- yes --&gt; RT[RECOVERED_TRANSIENT_EVENT]
+  R7 -- no --&gt; IE[INSUFFICIENT_EVIDENCE]</pre></div>
+</section>
+<section id="architecture-agent-state-machine"><div class="head"><h3>Agent state machine</h3><button class="dl" data-target="architecture-agent-state-machine" title="Download as SVG">Download SVG</button></div>
+<div class="card"><pre class="mermaid">stateDiagram-v2
+  [*] --&gt; READY
+  READY --&gt; EVENT_RECEIVED
+  EVENT_RECEIVED --&gt; GATHERING_SIGNALS
+  GATHERING_SIGNALS --&gt; CHECKING_OPERATIONAL_CONTEXT
+  CHECKING_OPERATIONAL_CONTEXT --&gt; CORRELATING_EVIDENCE
+  CORRELATING_EVIDENCE --&gt; CLASSIFYING
+  CLASSIFYING --&gt; SELECTING_RUNBOOK
+  SELECTING_RUNBOOK --&gt; EXECUTING_SAFE_ACTIONS
+  EXECUTING_SAFE_ACTIONS --&gt; SCHEDULED_FOR_RECHECK
+  SCHEDULED_FOR_RECHECK --&gt; AWAITING_APPROVAL
+  AWAITING_APPROVAL --&gt; ESCALATED: approved
+  AWAITING_APPROVAL --&gt; SCHEDULED_FOR_RECHECK: rejected
+  SCHEDULED_FOR_RECHECK --&gt; RECHECKING
+  RECHECKING --&gt; RESOLVED: cleared
+  RECHECKING --&gt; HUMAN_REVIEW_REQUIRED: unclear
+  RECHECKING --&gt; SCHEDULED_FOR_RECHECK: persists
+  SELECTING_RUNBOOK --&gt; HUMAN_REVIEW_REQUIRED: low confidence</pre></div>
+</section>
+<section id="architecture-deployment-architecture"><div class="head"><h3>Deployment architecture</h3><button class="dl" data-target="architecture-deployment-architecture" title="Download as SVG">Download SVG</button></div>
+<div class="card"><pre class="mermaid">flowchart LR
+  Browser --&gt; Nginx[&quot;AWS EC2 t3.small, Sydney&lt;br/&gt;nginx :80 (WebSocket proxy)&quot;]
+  Nginx --&gt; Container[&quot;Docker: python:3.11-slim, non-root&lt;br/&gt;Streamlit :8501 on 127.0.0.1&quot;]
+  Container --&gt; State[(&quot;Session state, no database&quot;)]
+  Container -. &quot;HTTPS, Bedrock API key&quot; .-&gt; Bedrock[(&quot;Amazon Bedrock ap-southeast-2&lt;br/&gt;Nova 2 Lite&quot;)]
+  Dev[&quot;Developer PC&quot;] -- &quot;deploy.py: tar + scp + setup.sh&quot; --&gt; Nginx</pre></div>
+</section>
+<section id="architecture-contract-faithful-provider-layer"><div class="head"><h3>Contract-faithful provider layer</h3><button class="dl" data-target="architecture-contract-faithful-provider-layer" title="Download as SVG">Download SVG</button></div>
+<div class="card"><pre class="mermaid">flowchart LR
+  Agent[&quot;ResilioAgent tools&quot;] --&gt; Builders[&quot;Contract request builders&lt;br/&gt;method, path, params or body, x-correlator&quot;]
+  Builders --&gt; Demo[&quot;DemoNetworkProvider&quot;]
+  Builders --&gt; Sandbox[&quot;SandboxNetworkProvider&lt;br/&gt;HTTPX to configured base URL + confirmed path&quot;]
+  Demo --&gt; Loader[&quot;Fixture loader&lt;br/&gt;recorded samples win over synthetic&quot;]
+  Loader --&gt; Fixtures[(&quot;fixtures folder (JSON per API)&quot;)]
+  Demo --&gt; Exchange[&quot;ApiExchange + source badge&quot;]
+  Sandbox --&gt; Exchange
+  Exchange --&gt; Contract[&quot;Contract models&lt;br/&gt;Pydantic aliases; assumed names in unconfirmed_fields.py&quot;]
+  Contract --&gt; Normalizer[&quot;SignalNormalizer&quot;]
+  Normalizer --&gt; Evidence[&quot;EvidenceBundle to DecisionEngine&quot;]</pre></div>
+<ul class="note"><li><code>siteguard/providers/contracts/</code> holds the request and response models for Network Availability, Location Verification, Location Retrieval and Loss of Connectivity. <code>unconfirmed_fields.py</code> is the only home for assumed names.</li><li>Each provider method returns a <code>ProviderResult</code> with the parsed contract response and an <code>ApiExchange</code>. The exchange holds the request, HTTP status, response headers and body, correlator, source and capture time. The authorization header is never stored.</li><li><code>SignalNormalizer</code> is the only place where contract values are interpreted, for example <code>verificationResult</code> &quot;TRUE&quot;/&quot;FALSE&quot; or outage categories.</li><li>Freshness uses the response&#x27;s own timestamps. The reference time is <code>captured_at</code> for recorded samples and sandbox responses, and the simulated clock for synthetic fixtures.</li></ul>
+</section>
+<h2 class="group">Flows</h2>
+<section id="flows-iot-data-flow-devices-network-apis-resilio"><div class="head"><h3>IoT data flow (devices, network APIs, Resilio)</h3><button class="dl" data-target="flows-iot-data-flow-devices-network-apis-resilio" title="Download as SVG">Download SVG</button></div>
+<div class="card"><pre class="mermaid">flowchart LR
+  D[&quot;IoT device on the asset&lt;br/&gt;SIM-connected telematics unit&quot;] -- &quot;Heartbeat every 60 s&lt;br/&gt;(signal, voltage, temperature)&quot; --&gt; T[&quot;Device telemetry stream&lt;br/&gt;data/synthetic/telemetry&quot;]
+  T --&gt; HM{&quot;Heartbeat monitor&lt;br/&gt;3 missed heartbeats?&quot;}
+  HM -- &quot;Yes&quot; --&gt; AL[&quot;Unreachable alert&quot;]
+  AL --&gt; RA[&quot;Resilio agent&quot;]
+  RA -- &quot;By SIM number&quot; --&gt; LC[&quot;Loss of Connectivity API&quot;]
+  RA -- &quot;By suburb, state, postcode&quot; --&gt; NA[&quot;Network Availability API&quot;]
+  RA -- &quot;By SIM number + area&quot; --&gt; LV[&quot;Location Verification API&quot;]
+  RA -. &quot;Optional&quot; .-&gt; LR[&quot;Location Retrieval API&lt;br/&gt;(customer telematics stand-in)&quot;]
+  RA --&gt; OC[&quot;Operational context&lt;br/&gt;assignments, transport, maintenance&quot;]
+  LC --&gt; DE[&quot;DecisionEngine&quot;]
+  NA --&gt; DE
+  LV --&gt; DE
+  OC --&gt; DE</pre></div>
+<p class="note">The devices never call the network APIs. Resilio calls them about a device, using its SIM number or its site&#x27;s location.</p>
+</section>
+<section id="flows-end-to-end-business-flow-signal-to-outcome"><div class="head"><h3>End-to-end business flow (Signal to Outcome)</h3><button class="dl" data-target="flows-end-to-end-business-flow-signal-to-outcome" title="Download as SVG">Download SVG</button></div>
+<div class="card"><pre class="mermaid">flowchart LR
+  S[&quot;SIGNAL&lt;br/&gt;Loss of Connectivity&lt;br/&gt;Network Availability&lt;br/&gt;Location Verification&quot;] --&gt; C[&quot;CONTEXT&lt;br/&gt;Assignment, transport job,&lt;br/&gt;maintenance, related assets&quot;]
+  C --&gt; I[&quot;INSIGHT&lt;br/&gt;Correlate and check freshness,&lt;br/&gt;contradictions, missing data&quot;]
+  I --&gt; D[&quot;DECISION&lt;br/&gt;DecisionEngine: 8 ordered rules&lt;br/&gt;+ explainable confidence&quot;]
+  D --&gt; A[&quot;ACTION&lt;br/&gt;Safe simulated actions;&lt;br/&gt;consequential ones wait for a human&quot;]
+  A --&gt; O[&quot;OUTCOME&lt;br/&gt;Recheck, resolve or escalate;&lt;br/&gt;estimated time and cost avoided&quot;]</pre></div>
+</section>
+<section id="flows-primary-investigation-unexpected-excavator-location"><div class="head"><h3>Primary investigation: Unexpected Excavator Location</h3><button class="dl" data-target="flows-primary-investigation-unexpected-excavator-location" title="Download as SVG">Download SVG</button></div>
+<div class="card"><pre class="mermaid">flowchart TD
+  A[&quot;EXC-GEE-001 unreachable&quot;] --&gt; B[&quot;Assignment: Geelong site&quot;]
+  B --&gt; C{&quot;Network Availability&quot;}
+  C -- &quot;No current outage&quot; --&gt; D{&quot;Location Verification&quot;}
+  D -- &quot;FALSE&quot; --&gt; E{&quot;Approved transport or maintenance?&quot;}
+  E -- &quot;None active&quot; --&gt; F{&quot;Related site assets&quot;}
+  F -- &quot;4 of 4 reachable&quot; --&gt; G{&quot;Evidence fresh?&quot;}
+  G -- &quot;Current&quot; --&gt; H[&quot;UNEXPECTED_ASSET_LOCATION&lt;br/&gt;Risk flag: POSSIBLE_UNAUTHORISED_MOVEMENT&lt;br/&gt;Confidence 94%, severity HIGH&quot;]
+  H --&gt; I[&quot;Simulated: exception, fleet notification,&lt;br/&gt;site confirmation, recheck&quot;]
+  I --&gt; J[&quot;Security escalation prepared&quot;]
+  J --&gt; K{&quot;Named human approver&quot;}
+  K -- &quot;Approve&quot; --&gt; L[&quot;ESCALATED (simulated)&quot;]
+  K -- &quot;Reject&quot; --&gt; M[&quot;Monitoring with recheck&quot;]
+  E -- &quot;Active transport job&quot; --&gt; N[&quot;PLANNED_ASSET_MOVEMENT&lt;br/&gt;No escalation; verify at destination&quot;]</pre></div>
+</section>
+<section id="flows-confidence-calculation-primary-scenario"><div class="head"><h3>Confidence calculation (primary scenario)</h3><button class="dl" data-target="flows-confidence-calculation-primary-scenario" title="Download as SVG">Download SVG</button></div>
+<div class="card"><pre class="mermaid">flowchart LR
+  N[&quot;Network Availability&lt;br/&gt;25 of 25&quot;] --&gt; T((&quot;94&quot;))
+  L[&quot;Loss of Connectivity&lt;br/&gt;20 of 20&quot;] --&gt; T
+  V[&quot;Location Verification&lt;br/&gt;20 of 20&quot;] --&gt; T
+  O[&quot;Operational context&lt;br/&gt;15 of 15&quot;] --&gt; T
+  R[&quot;Related assets&lt;br/&gt;10 of 10&quot;] --&gt; T
+  F[&quot;Freshness&lt;br/&gt;4 of 5&quot;] --&gt; T
+  H[&quot;History&lt;br/&gt;0 of 5&quot;] --&gt; T</pre></div>
+<p class="note">A score below 55 stops consequential automation and sends the case to human review as INSUFFICIENT_EVIDENCE.</p>
+</section>
+<section id="flows-autonomous-shift-triage-agent-loop"><div class="head"><h3>Autonomous shift triage (agent loop)</h3><button class="dl" data-target="flows-autonomous-shift-triage-agent-loop" title="Download as SVG">Download SVG</button></div>
+<div class="card"><pre class="mermaid">flowchart LR
+  P[&quot;PERCEIVE&lt;br/&gt;Read 11 synthetic alerts&quot;] --&gt; C[&quot;CORRELATE&lt;br/&gt;Group by site within 5 min&lt;br/&gt;11 alerts to 4 incidents&quot;]
+  C --&gt; PL[&quot;PLAN&lt;br/&gt;Order by criticality&lt;br/&gt;and blast radius&quot;]
+  PL --&gt; A[&quot;ACT&lt;br/&gt;Run bounded ResilioAgent&lt;br/&gt;per incident&quot;]
+  A --&gt; V[&quot;VERIFY&lt;br/&gt;5 guardrail checks&lt;br/&gt;per incident&quot;]
+  V --&gt; R[&quot;REPORT&lt;br/&gt;Shift handover and&lt;br/&gt;human decision queue&quot;]
+  A -. &quot;next incident&quot; .-&gt; A</pre></div>
+</section>
+<section id="flows-bounded-agent-state-machine"><div class="head"><h3>Bounded agent state machine</h3><button class="dl" data-target="flows-bounded-agent-state-machine" title="Download as SVG">Download SVG</button></div>
+<div class="card"><pre class="mermaid">stateDiagram-v2
+  [*] --&gt; EVENT_RECEIVED
+  EVENT_RECEIVED --&gt; GATHERING_SIGNALS
+  GATHERING_SIGNALS --&gt; CHECKING_OPERATIONAL_CONTEXT
+  CHECKING_OPERATIONAL_CONTEXT --&gt; CORRELATING_EVIDENCE
+  CORRELATING_EVIDENCE --&gt; CLASSIFYING
+  CLASSIFYING --&gt; SELECTING_RUNBOOK
+  SELECTING_RUNBOOK --&gt; EXECUTING_SAFE_ACTIONS
+  SELECTING_RUNBOOK --&gt; HUMAN_REVIEW_REQUIRED: confidence below 55
+  EXECUTING_SAFE_ACTIONS --&gt; SCHEDULED_FOR_RECHECK
+  SCHEDULED_FOR_RECHECK --&gt; AWAITING_APPROVAL: consequential action
+  AWAITING_APPROVAL --&gt; ESCALATED: human approves
+  AWAITING_APPROVAL --&gt; SCHEDULED_FOR_RECHECK: human rejects
+  SCHEDULED_FOR_RECHECK --&gt; RECHECKING
+  RECHECKING --&gt; RESOLVED: condition cleared
+  RECHECKING --&gt; SCHEDULED_FOR_RECHECK: still present</pre></div>
+</section>
+<section id="flows-resilio-assistant-request-flow-grounded-responsible-ai"><div class="head"><h3>Resilio Assistant request flow (grounded, responsible AI)</h3><button class="dl" data-target="flows-resilio-assistant-request-flow-grounded-responsible-ai" title="Download as SVG">Download SVG</button></div>
+<div class="card"><pre class="mermaid">flowchart TD
+  Q[&quot;User message&quot;] --&gt; G{&quot;Guardrails&quot;}
+  G -- &quot;Instruction override, prohibited action,&lt;br/&gt;approval command, personal data&quot; --&gt; RF[&quot;Refuse or redact,&lt;br/&gt;explain the rule&quot;]
+  G -- &quot;Passes&quot; --&gt; T{&quot;Imperative safe tool?&quot;}
+  T -- &quot;Run scenario, recheck, shift triage&quot; --&gt; TR[&quot;Run simulated tool,&lt;br/&gt;report the result&quot;]
+  T -- &quot;No&quot; --&gt; TH{&quot;Theft question?&quot;}
+  TH -- &quot;Yes&quot; --&gt; RS[&quot;Risk-flag statement +&lt;br/&gt;grounded incident facts&quot;]
+  TH -- &quot;No&quot; --&gt; IN{&quot;Intent&quot;}
+  IN --&gt; FA[&quot;Answer from session data:&lt;br/&gt;incidents, decisions, evidence,&lt;br/&gt;provider calls, audit trail&quot;]
+  IN --&gt; KB[&quot;Answer from documented rules&quot;]
+  IN --&gt; OS[&quot;No grounded answer: say so&quot;]
+  FA --&gt; NV{&quot;AI narration on?&quot;}
+  KB --&gt; NV
+  NV -- &quot;Yes&quot; --&gt; NOVA[&quot;Nova 2 Lite on Bedrock&lt;br/&gt;phrases the facts only&quot;]
+  NOVA --&gt; GC{&quot;Grounding check&lt;br/&gt;figures and IDs in facts,&lt;br/&gt;no theft, no action claims&quot;}
+  GC -- &quot;Pass&quot; --&gt; SRC[&quot;Reply + sources + AI badge&quot;]
+  GC -- &quot;Fail&quot; --&gt; SRC2[&quot;Plain grounded reply&quot;]
+  NV -- &quot;No&quot; --&gt; SRC2
+  TR --&gt; SRC
+  RS --&gt; SRC</pre></div>
+</section>
+<section id="flows-human-approval-flow"><div class="head"><h3>Human approval flow</h3><button class="dl" data-target="flows-human-approval-flow" title="Download as SVG">Download SVG</button></div>
+<div class="card"><pre class="mermaid">sequenceDiagram
+  participant Ag as ResilioAgent
+  participant In as Incident
+  participant Hu as Named approver
+  participant Au as Audit trail
+  Ag-&gt;&gt;In: Prepare security escalation (AWAITING_APPROVAL)
+  Ag-&gt;&gt;Au: ACTION_SECURITY_ESCALATION awaiting approval
+  Hu-&gt;&gt;In: Approve or Reject, with name and comment
+  In-&gt;&gt;Au: APPROVAL_APPROVED or APPROVAL_REJECTED
+  Note over In: Simulated action. No external system was changed.</pre></div>
+</section>
+<section id="flows-provider-data-flow-demo-recorded-sample-sandbox"><div class="head"><h3>Provider data flow (Demo, recorded sample, Sandbox)</h3><button class="dl" data-target="flows-provider-data-flow-demo-recorded-sample-sandbox" title="Download as SVG">Download SVG</button></div>
+<div class="card"><pre class="mermaid">flowchart LR
+  R[&quot;Contract request&lt;br/&gt;method, path, body, x-correlator&quot;] --&gt; M{&quot;Mode&quot;}
+  M -- &quot;DEMO&quot; --&gt; F{&quot;Recorded sample exists?&quot;}
+  F -- &quot;Yes&quot; --&gt; RS[&quot;Recorded sandbox sample&quot;]
+  F -- &quot;No&quot; --&gt; SM[&quot;Synthetic contract mock&quot;]
+  M -- &quot;SANDBOX (configured)&quot; --&gt; HX[&quot;HTTPX to configured base URL&quot;]
+  HX -- &quot;Success&quot; --&gt; SR[&quot;Sandbox API response&quot;]
+  HX -- &quot;Error&quot; --&gt; PE[&quot;Controlled provider error&lt;br/&gt;lowers confidence, no synthetic fallback&quot;]
+  RS --&gt; NZ[&quot;Contract validation, then SignalNormalizer&quot;]
+  SM --&gt; NZ
+  SR --&gt; NZ</pre></div>
+</section>
+<footer>Rendered with Mermaid (MIT licence), bundled locally in assets/mermaid.min.js, so this page works offline.
+Regenerate with: python docs/architecture/build_html.py</footer>
+</main>
+</div>
+<script src="assets/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({ startOnLoad: true, securityLevel: "strict", theme: "base",
+    themeVariables: { primaryColor: "#E8F1FA", primaryBorderColor: "#0B5CAD", primaryTextColor: "#2B2F36",
+      lineColor: "#0FA3A3", secondaryColor: "#E6F6F6", tertiaryColor: "#F4F8FB",
+      fontFamily: "Inter, Segoe UI, Arial, sans-serif", fontSize: "15px" },
+    flowchart: { htmlLabels: true, curve: "basis" } });
+  document.querySelectorAll(".dl").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var svg = document.querySelector("#" + btn.dataset.target + " svg");
+      if (!svg) { return; }
+      var blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml" });
+      var link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "resilio-" + btn.dataset.target + ".svg";
+      link.click();
+      URL.revokeObjectURL(link.href);
+    });
+  });
+</script>
+</body>
+</html>

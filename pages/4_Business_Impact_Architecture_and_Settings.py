@@ -1,4 +1,4 @@
-﻿import importlib
+import importlib
 import sys
 
 import pandas as pd
@@ -11,16 +11,20 @@ from siteguard.config import SIM_EPOCH
 from siteguard.decision.confidence import MAX_POINTS
 from siteguard.enums import AppMode
 from siteguard.metrics import compute_metrics
-from siteguard.providers.demo_provider import DemoNetworkProvider
+from siteguard.providers.contracts import unconfirmed_fields as UF
+from siteguard.providers.contracts.common import CONFIRMED_CONTRACT
 from siteguard.providers.factory import ProviderFactory
-from siteguard.providers.normalizer import SignalNormalizer
+from siteguard.providers.preview import APIS as PREVIEW_APIS
+from siteguard.providers.preview import fixture_names
+from siteguard.providers.preview import preview as run_preview
+from siteguard.services import export_service
 from siteguard.services import scenario_service as ss
 from siteguard.ui import charts
-from siteguard.ui.components import audit_frame, bootstrap, note, render_header, show_frame
+from siteguard.ui.components import bootstrap, note, render_exchange, render_header, show_frame
 from siteguard.ui.formatters import money, safe_number
 
-repo = bootstrap("Business Impact, Architecture and Settings", "ðŸ“Š")
-render_header(compact=True)
+repo = bootstrap("Business Impact, Architecture and Settings", "📊")
+render_header(compact=True, page="business")
 st.header("Business Impact, Architecture and Settings")
 
 tab_metrics, tab_arch, tab_prov, tab_settings, tab_export, tab_future = st.tabs(
@@ -95,18 +99,54 @@ with tab_prov:
         else:
             st.success("All required sandbox values are present. Calls are made only when a scenario runs in SANDBOX mode.")
     show_frame(pd.DataFrame(list(repo.settings.safe_summary().items()), columns=["Setting", "Status (secret values are never shown)"]), "")
-    st.markdown("**Normalised response previews (synthetic demo provider, primary scenario)**")
-    sc = ss.load_scenario("unexpected_excavator_location")
-    prov = DemoNetworkProvider(sc, telematics_enabled=True)
-    site = repo.sites[sc.site_id]
-    now = SIM_EPOCH
-    preview = {
-        "connectivity": SignalNormalizer.connectivity(prov.get_device_connectivity(sc.primary_asset_id), sc.primary_asset_id, now).model_dump(mode="json"),
-        "network_availability": SignalNormalizer.network(prov.get_network_availability(site.site_id, site.latitude, site.longitude), site.site_id, now).model_dump(mode="json"),
-        "location_verification": SignalNormalizer.location(prov.verify_asset_location(sc.primary_asset_id, site.latitude, site.longitude, site.geofence_radius_m), sc.primary_asset_id, now).model_dump(mode="json"),
-        "customer_telematics (synthetic, not Location Verification)": SignalNormalizer.telematics(prov.get_optional_telematics_location(sc.primary_asset_id), sc.primary_asset_id, now).model_dump(mode="json"),
-    }
-    st.json(preview, expanded=False)
+    st.markdown("**AI narration (Amazon Bedrock)**")
+    from siteguard.llm import narrator as _narrator
+    _u = repo.llm_usage
+    show_frame(pd.DataFrame([
+        ("Status", _narrator.status(repo)), ("Active model", _narrator.active_model(repo) or "none"),
+        ("Primary model", repo.settings.bedrock_model_id or "not set"),
+        ("Fallback model", repo.settings.bedrock_fallback_model_id or "not set"),
+        ("Calls this session", str(_u.get("calls", 0))),
+        ("Tokens in / out", f"{_u.get('input_tokens', 0):,} / {_u.get('output_tokens', 0):,}"),
+        ("Rejected by grounding check", str(_u.get("rejected", 0))),
+        ("Last error", str(_u.get("last_error", "none"))[:160]),
+        ("Role", "Phrases grounded facts only. Never classifies, approves or acts."),
+    ], columns=["AI narration", "Value"]), "")
+    st.markdown("**API endpoints and contract status**")
+    show_frame(pd.DataFrame(ProviderFactory.endpoint_table(repo.settings)), "")
+    st.caption("Base URLs come only from configuration. Resilio appends the confirmed paths and never invents a host. "
+               "Every request carries an x-correlator header. The token is never shown or logged.")
+
+    st.markdown("**Request and response preview**")
+    note("Previews answer contract-shaped requests from fixtures. They are not live API calls.")
+    p1, p2, p3 = st.columns(3)
+    api = p1.selectbox("API", list(PREVIEW_APIS), format_func=lambda a: PREVIEW_APIS[a], key="preview_api")
+    names = fixture_names(api)
+    fixture = p2.selectbox("Fixture", names, key=f"preview_fixture_{api}") if names else None
+    asset_id = p3.selectbox("Asset", list(repo.assets), key="preview_asset")
+    if fixture is None:
+        st.info("No fixtures found for this API.")
+    else:
+        asset = repo.assets[asset_id]
+        result = run_preview(api, fixture, repo.sites[asset.site_id], asset, repo.settings.location_max_age_seconds, SIM_EPOCH)
+        render_exchange(result.exchange, "preview")
+        if result.error:
+            st.warning(f"Controlled provider error: {result.error}")
+        st.markdown("**Normalised internal signal**")
+        if result.normalized:
+            st.json(result.normalized, expanded=False)
+        else:
+            st.caption("No normalised signal for this response.")
+
+    c_conf, c_unconf = st.columns(2)
+    with c_conf:
+        st.markdown("**Confirmed contract elements**")
+        show_frame(pd.DataFrame(CONFIRMED_CONTRACT, columns=["API", "Confirmed"]), "")
+    with c_unconf:
+        st.markdown("**Unconfirmed assumptions** (verify against real sandbox JSON)")
+        show_frame(pd.DataFrame(UF.REGISTRY, columns=["API", "Assumed name or convention", "Meaning"]), "")
+    st.caption("To use real sandbox JSON, place it in fixtures/<api>/recorded/<NAME>.json. "
+               "Recorded files take priority and are labelled 'Recorded sandbox sample'.")
 
 with tab_settings:
     st.markdown("**Application health**")
@@ -123,25 +163,12 @@ with tab_settings:
     show_frame(pd.DataFrame(checks, columns=["Check", "Result"]), "")
 
 with tab_export:
-    inc_df = pd.DataFrame([{
-        "incident_id": i.incident_id, "title": i.title, "classification": i.classification.value,
-        "risk_flag": i.risk_flag.value if i.risk_flag else "", "status": i.status.value, "severity": i.severity.value,
-        "confidence_score": i.confidence_score, "confidence_label": i.confidence_label.value,
-        "created_at": i.created_at.isoformat(), "updated_at": i.updated_at.isoformat(),
-        "resolved_at": i.resolved_at.isoformat() if i.resolved_at else "", "site_id": i.site_id,
-        "affected_asset_ids": ";".join(i.affected_asset_ids), "primary_asset_id": i.primary_asset_id,
-        "requires_approval": i.requires_approval, "approval_status": i.approval_status.value,
-        "scenario_id": i.scenario_id, "agent_state": i.agent_state.value, "synthetic": True,
-    } for i in repo.incidents.values()])
-    if inc_df.empty:
-        inc_df = pd.DataFrame(columns=["incident_id", "title", "classification", "risk_flag", "status", "severity", "confidence_score"])
-    audit_df = audit_frame(repo)
-    if audit_df.empty:
-        audit_df = pd.DataFrame(columns=["Time", "Actor", "Event", "Summary", "Incident", "Scenario", "Simulated"])
     d1, d2 = st.columns(2)
-    d1.download_button("Download incidents CSV", inc_df.to_csv(index=False), "resilio_incidents.csv", "text/csv", key="dl_incidents")
-    d2.download_button("Download audit CSV", audit_df.to_csv(index=False), "resilio_audit.csv", "text/csv", key="dl_audit")
-    st.caption("Exports contain synthetic data only.")
+    d1.download_button("Download incidents CSV", export_service.incidents_csv(repo), "resilio_incidents.csv",
+                       "text/csv", key="dl_incidents")
+    d2.download_button("Download audit CSV", export_service.audit_csv(repo), "resilio_audit.csv",
+                       "text/csv", key="dl_audit")
+    st.caption(f"Exports contain synthetic data only: {len(repo.incidents)} incident(s), {len(repo.audit)} audit event(s).")
     r1, r2 = st.columns(2)
     if r1.button("Reset all scenarios", key="settings_reset_scenarios"):
         for scenario in ss.list_scenarios():

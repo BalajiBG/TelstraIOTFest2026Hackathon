@@ -10,7 +10,10 @@ from siteguard.enums import AgentState, JobStatus, RunStatus
 from siteguard.models import (
     EvidenceBundle, MaintenanceBooking, ScenarioDefinition, ScenarioRun, TransportJob,
 )
+from siteguard.data_loader import DataFileError, load_telemetry
+from siteguard.models import SignalItem
 from siteguard.providers.factory import ProviderFactory
+from siteguard.telemetry import HEARTBEAT_INTERVAL_SECONDS, heartbeat_status
 from siteguard.repositories import Repository
 from siteguard.services import audit_service
 
@@ -74,15 +77,39 @@ def start_run(repo: Repository, scenario_id: str, auto: bool = True) -> Scenario
             description=spec.description, scenario_id=scenario_id))
     repo.runs[scenario_id] = run
     set_agent_state(repo, run, AgentState.EVENT_RECEIVED)
-    audit_service.record(repo, "system", "ALERT_RECEIVED",
-                         f"Alert received: {asset.asset_id} is unreachable (synthetic scenario: {scenario.name}).",
-                         start, run.incident_id, scenario_id)
+    _ingest_telemetry(repo, run, scenario)
     return run
+
+
+def _ingest_telemetry(repo: Repository, run: ScenarioRun, scenario: ScenarioDefinition) -> None:
+    """The heartbeat monitor reads the device telemetry stream and raises the alert that starts the investigation."""
+    asset = repo.assets[scenario.primary_asset_id]
+    source = f"data/synthetic/telemetry/{scenario.scenario_id}.csv"
+    try:
+        status = heartbeat_status(load_telemetry(scenario.scenario_id), asset.asset_id, run.sim_time)
+    except DataFileError as exc:
+        run.signal_log.append(SignalItem(label="Device telemetry", value=str(exc), source="Heartbeat monitor",
+                                         sim_time=run.sim_time, origin="Data file error"))
+        audit_service.record(repo, "system", "ALERT_RECEIVED", f"Alert received: {asset.asset_id} is unreachable. {exc}",
+                             run.sim_time, run.incident_id, scenario.scenario_id)
+        return
+    last = status.last_heartbeat.strftime("%H:%M:%S UTC") if status.last_heartbeat else "none in window"
+    text = (f"{asset.asset_id} last heartbeat {last}; {status.missed_beats} heartbeats missed "
+            f"(expected every {HEARTBEAT_INTERVAL_SECONDS} s, last RSSI {status.last_rssi_dbm} dBm).")
+    if status.gaps_last_hour:
+        text += f" {status.gaps_last_hour} heartbeat gaps in the last hour."
+    run.signal_log.append(SignalItem(label="Device telemetry", value=text + " Heartbeat monitor raised an unreachable alert.",
+                                     source="Heartbeat monitor", sim_time=run.sim_time,
+                                     origin=f"Synthetic device telemetry ({source})"))
+    run.extras["telemetry"] = status.model_dump(mode="json")
+    audit_service.record(repo, "HeartbeatMonitor", "ALERT_RECEIVED",
+                         f"Alert raised: {text} Source: {source}.", run.sim_time, run.incident_id, scenario.scenario_id)
 
 
 def _agent(repo: Repository, run: ScenarioRun) -> ResilioAgent:
     scenario = load_scenario(run.scenario_id)
-    provider, notice = ProviderFactory.create(repo.mode, repo.settings, scenario, repo.telematics_enabled)
+    provider, notice = ProviderFactory.create(repo.mode, repo.settings, scenario, repo.telematics_enabled,
+                                              correlation_key=run.incident_id)
     run.notice = notice
     return ResilioAgent(repo, run, scenario, provider)
 

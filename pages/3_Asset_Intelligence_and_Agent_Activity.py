@@ -10,7 +10,7 @@ from siteguard.ui.components import bootstrap, note, render_header, show_frame, 
 from siteguard.ui.formatters import fmt_time, label
 
 repo = bootstrap("Asset Intelligence and Agent Activity", "🛰️")
-render_header(compact=True)
+render_header(compact=True, page="assets")
 st.header("Asset Intelligence and Agent Activity")
 
 scenarios = ss.list_scenarios()
@@ -29,27 +29,33 @@ st.subheader("Site map and Location Verification")
 t1, t2 = st.columns(2)
 repo.telematics_enabled = t1.checkbox("Include optional synthetic customer telematics", value=repo.telematics_enabled, key="asset_telematics")
 tiles = t2.radio("Map view", ["Map tiles", "Coordinate scatter (fallback)"], horizontal=True, key="asset_map_mode") == "Map tiles"
-tele = telematics_for(repo, scenario)
+tele = telematics_for(repo, scenario, run)
+outages = run.extras.get("outage_areas") if run else None
 
 left, right = st.columns([3, 2])
 with left:
-    st.plotly_chart(charts.site_map(site, tele, tiles), key="asset_map", width="stretch")
+    st.plotly_chart(charts.site_map(site, tele, tiles, outages), key="asset_map", width="stretch")
 with right:
     b = run.evidence if run else None
     if b is None or b.location_verified is None:
         verification = "Not yet verified. Start the scenario to run Location Verification." if run is None else "Location Verification result unavailable."
     else:
         verification = "Verified within approved area" if b.location_verified else "Not verified within approved area"
-    st.markdown(f"**Asset:** {asset.name} ({asset.asset_id})  \n**Site:** {site.name}  \n**Geofence:** {site.geofence_radius_m} m  \n**Location Verification:** {verification}")
+    st.markdown(f"**Asset:** {asset.name} ({asset.asset_id})  \n**Device identifier:** {asset.phone_number} "
+                f"({asset.device_identifier_label})  \n**Site:** {site.name}, {site.suburb} {site.state} {site.postcode}  \n"
+                f"**Geofence:** {site.geofence_radius_m} m  \n**Location Verification:** {verification}")
     st.markdown("**Source labels**")
     show_frame(pd.DataFrame([
         ("Geofence and site centre", "Fictional site configuration (synthetic)"),
         ("Verification status", "Location Verification (not continuous GPS tracking)"),
-        ("Marker, path, distance", f"{TELEMATICS_LABEL}" if tele else "Not shown. No telematics coordinate supplied."),
+        ("Outage area", "Network Availability current outage polygon" if outages else "Not shown. No current outage area."),
+        ("Telematics area, marker, line, distance",
+         f"{TELEMATICS_LABEL} ({tele['source']}, Location Retrieval shape)" if tele else "Not shown. No telematics supplied."),
     ], columns=["Map element", "Source"]), "")
     if tele:
         dist = haversine_m(site.latitude, site.longitude, tele["latitude"], tele["longitude"])
-        note(f"{TELEMATICS_LABEL}. Approximate distance from site centre: {dist / 1000:.1f} km. This coordinate did not come from Location Verification.", warn=True)
+        note(f"{TELEMATICS_LABEL}. Approximate straight-line distance from site centre: {dist / 1000:.1f} km. "
+             "This coordinate did not come from Location Verification.", warn=True)
     else:
         note("Only Location Verification is shown. No coordinates, path or distance are invented.")
 

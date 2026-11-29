@@ -1,0 +1,15 @@
+{
+  "_meta": {
+    "source": "synthetic_contract_mock",
+    "api": "location_verification",
+    "name": "VERIFICATION_FALSE_STALE",
+    "seed": 2026,
+    "http_status": 200,
+    "note": "VERIFICATION_FALSE with a stale lastLocationTime (42 minutes old).",
+    "variant_of": [
+      "VERIFICATION_FALSE"
+    ]
+  },
+  "verificationResult": "FALSE",
+  "lastLocationTime": "2026-11-18T01:32:00Z"
+}

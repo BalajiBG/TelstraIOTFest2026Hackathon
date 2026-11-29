@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "source": "synthetic_contract_mock",
+    "api": "network_availability",
+    "name": "GENERIC_400",
+    "seed": 2026,
+    "http_status": 400,
+    "note": "Generic400-style error used by the Incomplete or Conflicting Evidence scenario.",
+    "unconfirmed_fields": [
+      "status",
+      "code",
+      "message"
+    ]
+  },
+  "status": 400,
+  "code": "INVALID_ARGUMENT",
+  "message": "Client specified an invalid argument, request body or query param."
+}

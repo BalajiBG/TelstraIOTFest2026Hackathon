@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Any, Optional
 
 from siteguard.config import Settings, load_settings
 from siteguard.enums import AppMode
@@ -7,7 +7,7 @@ from siteguard.models import (
     ActionRecord, Asset, AssetAssignment, AuditEvent, ConnectivityEvent, DecisionRecord, Incident,
     MaintenanceBooking, ScenarioRun, Site, TransportJob,
 )
-from siteguard import synthetic_data as sd
+from siteguard import data_loader as data
 
 DEFAULT_ASSUMPTIONS: dict[str, float] = {
     "manual_minutes_per_alert": 20.0,
@@ -39,6 +39,12 @@ class Repository:
     counters: dict[str, int] = field(default_factory=dict)
     selected_scenario_id: str = "unexpected_excavator_location"
     selected_incident_id: Optional[str] = None
+    triage: Optional[Any] = None  # TriageRun from siteguard.agent.triage
+    llm_enabled: bool = True  # user toggle; only effective when the LLM is configured
+    llm_cache: dict[str, Any] = field(default_factory=dict)  # prompt hash -> LLMResult (session only)
+    llm_usage: dict[str, Any] = field(default_factory=dict)  # calls, tokens, rejected, errors
+    narrations: dict[str, Any] = field(default_factory=dict)  # cached briefings and handovers
+    chat: list[Any] = field(default_factory=list)  # ChatTurn items from siteguard.assistant.models
 
     def next_id(self, prefix: str) -> str:
         self.counters[prefix] = self.counters.get(prefix, 0) + 1
@@ -67,13 +73,13 @@ class Repository:
 
 
 def new_repository() -> Repository:
-    assets = sd.build_assets()
+    """Builds the session baseline from the committed files in data/synthetic/."""
     return Repository(
-        sites={s.site_id: s for s in sd.SITES},
-        assets={a.asset_id: a for a in assets},
-        assignments=sd.build_assignments(assets),
-        transport_jobs=sd.build_transport_jobs(),
-        maintenance_bookings=sd.build_maintenance_bookings(),
-        history=sd.build_history(),
+        sites={s.site_id: s for s in data.load_sites()},
+        assets={a.asset_id: a for a in data.load_assets()},
+        assignments=data.load_assignments(),
+        transport_jobs=data.load_transport_jobs(),
+        maintenance_bookings=data.load_maintenance_bookings(),
+        history=data.load_history(),
         settings=load_settings(),
     )

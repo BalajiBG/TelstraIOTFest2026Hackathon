@@ -2,6 +2,8 @@ from typing import Any, Optional
 
 from pydantic import AwareDatetime, BaseModel, Field
 
+from siteguard.providers.contracts.common import ApiExchange
+
 from siteguard.enums import (
     ActionStatus, ActionType, AgentState, ApprovalStatus, Classification, ConfidenceLabel,
     ConnectivityStatus, Criticality, Freshness, HistoricalCause, IncidentStatus, JobStatus,
@@ -14,6 +16,9 @@ class Site(BaseModel):
     name: str
     project: str
     region: str
+    suburb: str
+    state: str
+    postcode: str
     latitude: float
     longitude: float
     geofence_radius_m: int
@@ -27,6 +32,8 @@ class Asset(BaseModel):
     mobility: Mobility
     criticality: Criticality
     site_id: str
+    phone_number: str
+    device_identifier_label: str = "Synthetic device identifier"
     synthetic: bool = True
 
 
@@ -51,6 +58,8 @@ class ConnectivitySignal(BaseModel):
     flap_count: int = 0
     observed_at: AwareDatetime
     age_minutes: float = 0.0
+    disconnected_minutes: Optional[float] = None
+    reason: Optional[str] = None
     source: str = "Loss of Connectivity"
 
 
@@ -59,7 +68,12 @@ class NetworkSignal(BaseModel):
     status: NetworkStatus
     outage_applicable: bool = False
     observed_at: AwareDatetime
-    age_minutes: float = 0.0
+    age_minutes: Optional[float] = None
+    current_count: int = 0
+    planned_count: int = 0
+    past_count: int = 0
+    causes: list[str] = Field(default_factory=list)
+    outage_areas: list[list[tuple[float, float]]] = Field(default_factory=list)
     summary: str = ""
     source: str = "Network Availability"
 
@@ -68,19 +82,26 @@ class LocationVerification(BaseModel):
     asset_id: str
     status: LocationStatus
     verified: Optional[bool] = None
+    verification_result: str = ""
+    last_location_time: Optional[AwareDatetime] = None
+    match_rate: Optional[float] = None
     observed_at: AwareDatetime
-    age_minutes: float = 0.0
+    age_minutes: Optional[float] = None
     radius_m: int = 0
     summary: str = ""
     source: str = "Location Verification"
 
 
 class TelematicsObservation(BaseModel):
+    """Optional customer-side coordinate shaped like a Location Retrieval response. Never Location Verification."""
     asset_id: str
     latitude: float
     longitude: float
+    area_type: str = "CIRCLE"
+    radius_m: Optional[float] = None
+    boundary: list[tuple[float, float]] = Field(default_factory=list)
     observed_at: AwareDatetime
-    age_minutes: float = 0.0
+    age_minutes: Optional[float] = None
     label: str = "Synthetic customer telematics data"
     source: str = "Customer telematics (optional, synthetic)"
 
@@ -208,9 +229,13 @@ class AgentToolInvocation(BaseModel):
 class ProviderCall(BaseModel):
     timestamp: AwareDatetime
     provider: str
+    api: str = ""
     method: str
     status: str
     summary: str
+    source_badge: str = ""
+    correlator: Optional[str] = None
+    exchange: Optional[ApiExchange] = None
 
 
 class BusinessMetricSnapshot(BaseModel):
@@ -236,33 +261,23 @@ class BusinessMetricSnapshot(BaseModel):
 # ---- Scenario definition (loaded from JSON) ----
 
 class ConnectivitySpec(BaseModel):
-    lost: bool = True
-    confirmations: int = 2
-    flap_count: int = 0
-    observed_age_minutes: float = 2.0
+    """Loss of Connectivity fixture name plus the synthetic count of recent disconnect alerts."""
+    fixture: str = "CONNECTIVITY_DISCONNECTED"
+    recent_disconnect_alerts: int = 0
 
 
 class NetworkSpec(BaseModel):
-    status: NetworkStatus = NetworkStatus.AVAILABLE
-    outage_applicable: bool = False
-    observed_age_minutes: float = 3.0
-    summary: str = ""
-    provider_error: Optional[str] = None
+    fixture: str = "NO_NETWORK_AVAILABILITY_RECORDS"
 
 
 class LocationSpec(BaseModel):
-    verified: Optional[bool] = None
-    observed_age_minutes: float = 3.0
-    provider_error: Optional[str] = None
-    summary: str = ""
+    fixture: str = "VERIFICATION_FALSE"
 
 
 class TelematicsSpec(BaseModel):
-    latitude: float
-    longitude: float
-    observed_age_minutes: float = 4.0
+    """Location Retrieval-shaped fixture used only as synthetic customer telematics."""
+    fixture: str
     forced: bool = False
-    path: list[tuple[float, float]] = Field(default_factory=list)
 
 
 class OperationalRecordSpec(BaseModel):
@@ -310,6 +325,7 @@ class SignalItem(BaseModel):
     source: str
     sim_time: AwareDatetime
     synthetic: bool = True
+    origin: str = "Synthetic"
 
 
 class EvidenceBundle(BaseModel):

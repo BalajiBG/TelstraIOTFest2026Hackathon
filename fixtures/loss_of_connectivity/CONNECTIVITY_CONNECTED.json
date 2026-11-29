@@ -1,0 +1,20 @@
+{
+  "_meta": {
+    "source": "synthetic_contract_mock",
+    "api": "loss_of_connectivity",
+    "name": "CONNECTIVITY_CONNECTED",
+    "seed": 2026,
+    "http_status": 200,
+    "note": "No spec seen. Assumed minimal shape.",
+    "unconfirmed_fields": [
+      "phoneNumber",
+      "connectivityStatus",
+      "lastSeen",
+      "disconnectedSince",
+      "reason"
+    ]
+  },
+  "phoneNumber": "+123456789",
+  "connectivityStatus": "CONNECTED",
+  "lastSeen": "2026-11-18T02:13:30Z"
+}
